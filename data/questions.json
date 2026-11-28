@@ -1,0 +1,48 @@
+[
+  {
+    "id": "sample-sci-8-friction",
+    "board": "Sample Board",
+    "class": 8,
+    "subject": "Science",
+    "chapter": "Friction",
+    "question": "Why is it easier to slip on a wet floor than on a dry floor?",
+    "key_points": [
+      "Friction is a force that opposes motion between two surfaces in contact.",
+      "Water forms a thin layer between the foot and the floor.",
+      "This layer reduces friction, so the foot slides more easily."
+    ],
+    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-10-leaf-food",
+    "board": "Sample Board",
+    "class": 10,
+    "subject": "Science",
+    "chapter": "Life Processes",
+    "question": "How do green plants make their own food?",
+    "key_points": [
+      "The process is photosynthesis.",
+      "Plants take in carbon dioxide and water.",
+      "Chlorophyll absorbs sunlight, which provides the energy.",
+      "Glucose is made and oxygen is released."
+    ],
+    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-9-elections",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Social Science",
+    "chapter": "Electoral Politics",
+    "question": "Why are elections important in a democracy?",
+    "key_points": [
+      "Elections let citizens choose their representatives.",
+      "Citizens can replace representatives they are unhappy with.",
+      "Candidates and parties compete, which pushes them to serve voters."
+    ],
+    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "teacher_verified": false
+  }
+]
