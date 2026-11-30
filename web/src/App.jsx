@@ -3,6 +3,7 @@ import ChooseQuestion from './ChooseQuestion.jsx';
 import VoiceStep from './VoiceStep.jsx';
 import Cards, { newCards } from './Cards.jsx';
 import English from './English.jsx';
+import Talk, { newTalk } from './Talk.jsx';
 import { ProfileForm, Welcome } from './Profile.jsx';
 import { LangContext, STRINGS, useT } from './i18n.jsx';
 import { loadProfile, saveProfile } from './profile.js';
@@ -13,7 +14,7 @@ import { Buddy, Failure, Icon } from './ui.jsx';
 const STORE_KEY = 'apne-shabd-session-v3';
 const SUBJECT_CLASS = { Science: 'subject-science', 'Social Science': 'subject-social' };
 // board: null until her explanation is confirmed. english: null until she starts the English answer.
-const EMPTY = { question: null, explanation: null, board: null, english: null };
+const EMPTY = { question: null, explanation: null, board: null, english: null, talk: null };
 
 function loadSession() {
   try {
@@ -23,7 +24,27 @@ function loadSession() {
   }
 }
 
+/** Whether voice can work: loading | ready | no-key | offline */
+function useStatus() {
+  const [status, setStatus] = useState('loading');
+  const checkStatus = useCallback(async () => {
+    setStatus('loading');
+    try {
+      const response = await fetch('/api/status');
+      if (!response.ok) throw new Error('status');
+      setStatus((await response.json()).speechAvailable ? 'ready' : 'no-key');
+    } catch {
+      setStatus('offline');
+    }
+  }, []);
+  useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
+  return [status, checkStatus];
+}
+
 export default function App() {
+  const [status, checkStatus] = useStatus();
   const [profile, setProfile] = useState(loadProfile);
   const [lang, setLang] = useState(() => loadProfile()?.lang ?? 'en');
   const [session, setSession] = useState(loadSession);
@@ -83,7 +104,7 @@ export default function App() {
       />
       {!profile ? (
         <main>
-          <Welcome lang={lang} onLang={changeLanguage} onSave={save} />
+          <Welcome lang={lang} onLang={changeLanguage} onSave={save} speechAvailable={status === 'ready'} />
         </main>
       ) : (
         <>
@@ -107,6 +128,8 @@ export default function App() {
             session={session}
             setSession={setSession}
             onClear={clearSession}
+            status={status}
+            checkStatus={checkStatus}
           />
         </>
       )}
@@ -144,27 +167,12 @@ function Header({ profile, onLang, onProfile, editing }) {
   );
 }
 
-function Workspace({ hidden, profile, session, setSession, onClear }) {
+function Workspace({ hidden, profile, session, setSession, onClear, status, checkStatus }) {
   const { t } = useT();
-  const [status, setStatus] = useState('loading'); // loading | ready | no-key | offline
   const [cardError, setCardError] = useState(null);
   const [refused, setRefused] = useState(false);
-  const { question, explanation, board, english } = session;
+  const { question, explanation, board, english, talk } = session;
 
-  const checkStatus = useCallback(async () => {
-    setStatus('loading');
-    try {
-      const response = await fetch('/api/status');
-      if (!response.ok) throw new Error('status');
-      setStatus((await response.json()).speechAvailable ? 'ready' : 'no-key');
-    } catch {
-      setStatus('offline');
-    }
-  }, []);
-
-  useEffect(() => {
-    checkStatus();
-  }, [checkStatus]);
 
   const setExplanation = useCallback(
     (value) => {
@@ -183,6 +191,11 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
     [setSession],
   );
   // Sentences are kept by card, so going back to the ideas loses nothing.
+  const startTalk = useCallback(() => setSession({ ...EMPTY, talk: newTalk() }), [setSession]);
+  const setTalk = useCallback(
+    (update) => setSession((s) => (s.talk ? { ...s, talk: update(s.talk) } : s)),
+    [setSession],
+  );
   const showEnglish = (open) =>
     setSession((s) => ({ ...s, english: { index: 0, sentences: {}, view: 'write', ...s.english, open } }));
 
@@ -208,6 +221,11 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
   const speechAvailable = status === 'ready';
   const inEnglish = Boolean(board && english?.open && board.cards.length);
   const step = !question ? 0 : !board ? 1 : !inEnglish ? 2 : english.view === 'compare' ? 4 : 3;
+  // Each new screen, and each guiding question, starts at the top.
+  const screen = `${step}:${board?.gap?.question ?? ''}:${english?.index ?? ''}:${talk?.topic}:${Boolean(talk?.result)}`;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   return (
     <main className="workspace" hidden={hidden}>
@@ -217,7 +235,7 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
           <p className="greeting">{t('hello', { name: profile.name.split(' ')[0] })}</p>
         </div>
         <p className="who">Class {profile.classNumber} · {profile.board}</p>
-        <ol className="steps">
+        <ol className="steps" hidden={Boolean(talk)}>
           {STRINGS.en.steps.map((_, i) => (
             <li key={i} className={i === step ? 'current' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
               <span className="dot">{i < step ? <Icon name="check" /> : i + 1}</span>
@@ -226,7 +244,9 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
           ))}
         </ol>
         <p className="promise">{t('promise')}</p>
-        {question && <button type="button" className="link" onClick={onClear}>{t('clearSession')}</button>}
+        {(question || talk) && (
+          <button type="button" className="link" onClick={onClear}>{t(talk ? 'leaveTalk' : 'clearSession')}</button>
+        )}
       </aside>
 
       <div className="stage">
@@ -240,8 +260,11 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
           </div>
         )}
 
-        {!question ? (
+        {talk ? (
+          <Talk talk={talk} setTalk={setTalk} speechAvailable={speechAvailable} />
+        ) : !question ? (
           <ChooseQuestion
+            onTalk={startTalk}
             profile={profile}
             speechAvailable={speechAvailable}
             onChosen={(chosen) => setSession({ ...EMPTY, question: chosen })}
@@ -251,7 +274,6 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
             <section className={`question-banner ${SUBJECT_CLASS[question.subject] ?? ''}`}>
               <p>
                 {question.id ? question.label : t('ownLabel')}
-                {question.id && !question.verified && <span className="badge">{t('unverified')}</span>}
               </p>
               <h1>{question.text}</h1>
             </section>

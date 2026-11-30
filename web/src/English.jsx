@@ -5,7 +5,7 @@ import { useSpeaker } from './useSpeaker.js';
 import { postJson } from './api.js';
 import { parseEnglishCommand } from './commands.js';
 import { useT } from './i18n.jsx';
-import { Failure, Icon, OwnWords } from './ui.jsx';
+import { Failure, Icon, OwnWords, useReveal } from './ui.jsx';
 
 /** english: { index, sentences: { cardId: { text, typed } }, view: 'write' | 'compare' } */
 export default function English({ cards, english, setEnglish, onBack, speechAvailable }) {
@@ -15,6 +15,7 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
   const [busy, setBusy] = useState(false);
   const [differs, setDiffers] = useState(null);
   const speaker = useSpeaker();
+  const helpRef = useReveal(help);
 
   const index = Math.min(english.index, cards.length - 1);
   const card = cards[index];
@@ -101,7 +102,7 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
   }
 
   const helpArea = (
-    <div aria-live="polite">
+    <div className="reveal" ref={helpRef} aria-live="polite">
       {busy && <p className="working">{t('thinking')}</p>}
       {help?.word && <p className="hint-box word">“{help.phrase}” <Icon name="arrow" /> <strong>{help.word}</strong></p>}
       {(help?.key || help?.text) && <p className="hint-box">{help.key ? t(help.key) : help.text}</p>}
@@ -161,14 +162,19 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
 
   return (
     <>
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <h2>{t('englishTitle')}</h2>
-            <p className="note">{t('ideaOf', { n: index + 1, total: cards.length })}</p>
-          </div>
-          <button type="button" className="quiet" onClick={onBack}><Icon name="back" />{t('backToCards')}</button>
-        </div>
+      <VoiceStep
+        key={card.id}
+        id="sentence"
+        title={t('englishTitle')}
+        prompt={t('sentenceTitle')}
+        kind="sentence"
+        maxSec={30}
+        speechAvailable={speechAvailable}
+        value={pending}
+        onChange={setPending}
+        onConfirm={save}
+      >
+        <p className="note">{t('ideaOf', { n: index + 1, total: cards.length })} · {t('sentencePrompt')}</p>
         <div className="progress" aria-hidden="true">
           {cards.map((c, i) => (
             <span key={c.id} className={`${english.sentences[c.id] ? 'filled' : ''} ${i === index ? 'here' : ''}`} />
@@ -176,23 +182,11 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
         </div>
         <OwnWords label={t('youExplained')}>{card.text}</OwnWords>
         {saved && <OwnWords label={t('saved')}>{saved.text}</OwnWords>}
-      </section>
-
-      <VoiceStep
-        key={card.id}
-        id="sentence"
-        title={t('sentenceTitle')}
-        prompt={t('sentencePrompt')}
-        kind="sentence"
-        maxSec={30}
-        speechAvailable={speechAvailable}
-        value={pending}
-        onChange={setPending}
-        onConfirm={save}
-      />
+      </VoiceStep>
 
       <div className="actions spread idea-nav">
         <button type="button" disabled={index === 0} onClick={() => run({ type: 'previous' })}><Icon name="back" />{t('previous')}</button>
+        <button type="button" className="quiet" onClick={onBack}>{t('backToCards')}</button>
         {index < cards.length - 1 ? (
           <button type="button" onClick={() => run({ type: 'next' })}>{t('next')}<Icon name="arrow" /></button>
         ) : (

@@ -4,7 +4,7 @@ import VoiceStep from './VoiceStep.jsx';
 import { postJson } from './api.js';
 import { applyCardCommand, parseCardCommand, parseYesNo } from './commands.js';
 import { useT } from './i18n.jsx';
-import { Failure, Icon } from './ui.jsx';
+import { Failure, Icon, useReveal } from './ui.jsx';
 
 // A note keeps its colour when it moves.
 const toneOf = (id) => parseInt(id.slice(0, 2), 16) % 4;
@@ -71,6 +71,37 @@ export default function Cards({ question, board, setBoard, onEnglish, speechAvai
     return true;
   }
 
+  // Only commands that would work right now, using card numbers that exist.
+  const examples = [
+    cards.length > 1 && ['Move', cards.length],
+    cards.length > 0 && ['Remove', cards.length],
+    history.length > 0 && ['Undo'],
+    cards.length > 0 && ['Ask'],
+    cards.length > 0 && ['English'],
+  ].filter(Boolean);
+  const commandHelp = (
+    <>
+      <p>{t('youCanSay')}</p>
+      <ul className="say-list">
+        {examples.map(([name, n]) => (
+          <li key={name}>
+            <q>{t(`say${name}`, { n })}</q> {t(`do${name}`)}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+
+  const removeRef = useReveal(pendingRemove);
+  const statusRef = useReveal(refused || (result && !gap));
+
+  const notices = (
+    <>
+      {result && <p className="note">{t('aiNote')}</p>}
+      {result?.teacher && <p className="notice">{t('movedOn')}</p>}
+    </>
+  );
+
   function removeConfirmed() {
     apply({ type: 'remove', card: pendingRemove });
     setPendingRemove(null);
@@ -102,9 +133,33 @@ export default function Cards({ question, board, setBoard, onEnglish, speechAvai
     [cards, asked, check, setBoard],
   );
 
+  if (gap && !busy) {
+    return (
+      <>
+        <button type="button" className="quiet back" onClick={() => setBoard((b) => ({ ...b, gap: null, result: null }))}>
+          <Icon name="back" />{t('backToCards')}
+        </button>
+        <VoiceStep
+          key={`${gap.key}-${asked[gap.key]}`}
+          id="gap"
+          title={t('thinkTitle')}
+          prompt={gap.question}
+          kind="explanation"
+          maxSec={90}
+          speechAvailable={speechAvailable}
+          value={addition}
+          onChange={setAddition}
+          onConfirm={addSaid}
+        />
+        {error && <Failure code={error.code} onRetry={error.retry} />}
+        {notices}
+      </>
+    );
+  }
+
   return (
     <>
-      <section className="panel">
+      <section className="panel ideas-panel">
         <div className="panel-head">
           <div>
             <h2>{t('ideasTitle')}</h2>
@@ -131,7 +186,7 @@ export default function Cards({ question, board, setBoard, onEnglish, speechAvai
         {!cards.length && <p className="empty">{t('noIdeas')}</p>}
 
         {pendingRemove ? (
-          <div className="hint-box">
+          <div className="hint-box reveal" ref={removeRef}>
             <p>{t('removeAsk', { n: pendingRemove })}</p>
             <VoiceCommand key="confirm-remove" label={t('sayYesNo')} speechAvailable={speechAvailable} onCommand={onRemoveAnswer} alwaysTap>
               <button type="button" className="primary" onClick={removeConfirmed}>{t('yesRemove')}</button>
@@ -139,41 +194,24 @@ export default function Cards({ question, board, setBoard, onEnglish, speechAvai
             </VoiceCommand>
           </div>
         ) : (
-          <VoiceCommand key="edit" label={t('command')} hint={t('cardHint')} speechAvailable={speechAvailable} onCommand={onCommand} />
+          <VoiceCommand key="edit" label={t('command')} hint={commandHelp} speechAvailable={speechAvailable} onCommand={onCommand} />
         )}
-        {refused && <p className="hint-box" role="status">{t('refusalCards')}</p>}
+        <div className="reveal" ref={statusRef} aria-live="polite">
+          {refused && <p className="hint-box" role="status">{t('refusalCards')}</p>}
+          {error && <Failure code={error.code} onRetry={busy ? null : error.retry} />}
+          {notices}
+          {result && !gap && !result.teacher && <p className="notice">{t('noMore')}</p>}
+        </div>
 
-        <div className="actions end">
-          <button type="button" disabled={busy || !cards.length} onClick={() => run({ type: 'check' })}>{t('askMe')}</button>
+        <div className="actions end dock">
+          <button type="button" disabled={busy || !cards.length} onClick={() => run({ type: 'check' })}>
+            {busy ? <span className="working" role="status">{t('thinking')}</span> : t('askMe')}
+          </button>
           <button type="button" className="primary" disabled={busy || !cards.length} onClick={onEnglish}>
             {t('toEnglish')}<Icon name="arrow" />
           </button>
         </div>
       </section>
-
-      <div aria-live="polite">
-        {busy && <p className="working">{t('thinking')}</p>}
-        {error && <Failure code={error.code} onRetry={busy ? null : error.retry} />}
-        {result && !question.id && <p className="notice">{t('ownUnchecked')}</p>}
-        {result && question.id && !question.verified && <p className="notice">{t('bankUnverified')}</p>}
-        {result?.teacher && <p className="notice">{t('teacher')}</p>}
-        {result && !gap && !result.teacher && <p className="notice">{t('noMore')}</p>}
-      </div>
-
-      {gap && !busy && (
-        <VoiceStep
-          key={`${gap.key}-${asked[gap.key]}`}
-          id="gap"
-          title={t('thinkTitle')}
-          prompt={gap.question}
-          kind="explanation"
-          maxSec={90}
-          speechAvailable={speechAvailable}
-          value={addition}
-          onChange={setAddition}
-          onConfirm={addSaid}
-        />
-      )}
     </>
   );
 }

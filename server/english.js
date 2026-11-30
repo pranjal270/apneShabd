@@ -30,8 +30,8 @@ export const GRAMMAR_HINTS = {
   },
 };
 export const NO_MISTAKE = {
-  hi: 'Mujhe koi saaf grammar mistake nahi mili. Teacher se confirm kar sakte hain.',
-  en: 'I did not find a clear grammar mistake. You can confirm with your teacher.',
+  hi: 'Mujhe koi saaf grammar mistake nahi mili.',
+  en: 'I did not find a clear grammar mistake.',
 };
 
 const plain = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{M}\p{N}']+/gu, ' ').trim();

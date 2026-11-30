@@ -1,4 +1,5 @@
-// The student's details. Kept in this browser only; never sent to the server.
+// The student's details are saved in this browser only. A spoken introduction is processed by the server
+// and Sarvam AI to fill the form, and is not stored there.
 const KEY = 'apne-shabd-profile';
 
 export const STATES = [

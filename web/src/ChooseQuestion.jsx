@@ -10,7 +10,7 @@ const SUBJECT_ICONS = { Science: 'flask', 'Social Science': 'globe' };
 // Entries with this board are general practice questions, shown to every board.
 const GENERAL_BOARD = 'Sample Board';
 
-export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
+export default function ChooseQuestion({ profile, speechAvailable, onChosen, onTalk }) {
   const { t } = useT();
   const [questions, setQuestions] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -45,16 +45,19 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
       id: q.id,
       subject: q.subject,
       text: q.question,
-      verified: q.teacher_verified,
       label: `${sourceOf(q)} · Class ${q.class} · ${q.subject} · ${q.chapter}`,
     });
 
   const onSubject = useCallback((text) => {
     const choice = parseChoice(text);
+    if (choice?.talk) {
+      onTalk();
+      return true;
+    }
     if (!choice?.subject && !choice?.ownQuestion) return false;
     setPick(choice.ownQuestion ? { ownQuestion: true } : { subject: choice.subject });
     return true;
-  }, []);
+  }, [onTalk]);
 
   function onNumber(text) {
     if (onSubject(text)) return true;
@@ -90,7 +93,7 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
       <h2>{t(pick.subject ? 'pickTitle' : 'pickSubject')}</h2>
       {loadFailed && <Failure code="question_bank" onRetry={load} />}
 
-      <div className="subjects">
+      <div className={`subjects ${pick.subject ? 'picked' : ''}`}>
         {SUBJECTS.map((subject) => (
           <button type="button" key={subject} aria-pressed={pick.subject === subject} onClick={() => setPick({ subject })}>
             <Icon name={SUBJECT_ICONS[subject]} />
@@ -101,6 +104,11 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
           <Icon name="question" />
           {t('ownQuestion')}
           <small>{t('ownQuestionNote')}</small>
+        </button>
+        <button type="button" onClick={onTalk}>
+          <Icon name="mic" />
+          {t('talkTitle')}
+          <small>{t('talkNote')}</small>
         </button>
       </div>
 
@@ -118,7 +126,6 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
                     <span className="question-text">{q.question}</span>
                     <small>
                       {sourceOf(q)} · {q.chapter}
-                      {!q.teacher_verified && <span className="badge">{t('unverified')}</span>}
                     </small>
                   </span>
                   <Icon name="arrow" />

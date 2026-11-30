@@ -36,7 +36,7 @@ export default function VoiceCommand({ label, hint, speechAvailable, onCommand, 
           recorder.start();
         }}
       />
-      {hint && <p className="note">{hint}</p>}
+      {hint && <div className="note">{hint}</div>}
       <div aria-live="polite">
         {heard && (
           <p className={heard.understood ? 'heard' : 'heard missed'}>

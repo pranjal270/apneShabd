@@ -3,18 +3,19 @@ import { useRecorder } from './useRecorder.js';
 import VoiceCommand from './VoiceCommand.jsx';
 import { parseYesNo } from './commands.js';
 import { useT } from './i18n.jsx';
-import { Failure, MicButton, OwnWords } from './ui.jsx';
+import { Failure, MicButton, OwnWords, useReveal } from './ui.jsx';
 
 /**
  * One spoken input: record, read the transcript, then say yes or record again.
  * value: { text, typed } while unconfirmed; onConfirm(value) is called once.
  */
-export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvailable, value, onChange, onConfirm }) {
+export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvailable, value, onChange, onConfirm, children }) {
   const { t } = useT();
   const [draft, setDraft] = useState('');
   const onTranscript = useCallback((text) => onChange({ text, typed: false }), [onChange]);
   const recorder = useRecorder({ kind, maxSec, onTranscript });
   const { phase } = recorder;
+  const confirmRef = useReveal(value && phase === 'idle' ? value.text : null);
   // Typing appears after two failed attempts, or at once when voice cannot work at all.
   const offerTyping = !speechAvailable || recorder.failures >= 2;
 
@@ -45,6 +46,7 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
   return (
     <section className="panel" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
+      {children}
       <p className="prompt">{prompt}</p>
 
       <MicButton
@@ -61,7 +63,7 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
       </div>
 
       {value && phase === 'idle' && (
-        <div className="confirm">
+        <div className="confirm reveal" ref={confirmRef}>
           <OwnWords label={t(value.typed ? 'youTyped' : 'youSaid')}>{value.text}</OwnWords>
           <p className="prompt">{t('isRight')}</p>
           <VoiceCommand label={t('sayYesNo')} speechAvailable={speechAvailable} onCommand={onAnswer} alwaysTap>

@@ -1,38 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import VoiceCommand from './VoiceCommand.jsx';
+import VoiceStep from './VoiceStep.jsx';
+import { postJson } from './api.js';
+import { parseYesNo } from './commands.js';
 import { STRINGS, useT } from './i18n.jsx';
 import { boardOptions, STATES } from './profile.js';
-import { Buddy, Icon, OwnWords } from './ui.jsx';
+import { Buddy, Failure, Icon, OwnWords } from './ui.jsx';
 
-/** The typed details form, used on first visit and again to edit. */
-export function ProfileForm({ profile, lang, onLang, onSave, onCancel, onDelete }) {
+const BLANK = { name: '', classNumber: '', state: '', board: '' };
+const isComplete = (form) =>
+  Boolean(form.name.trim() && form.classNumber && form.state && boardOptions(form.state).includes(form.board));
+
+/** Turns what the AI heard into form values. Anything unheard or unknown stays empty. */
+export function fromIntroduction(heard) {
+  const state = STATES.find((s) => s.toLowerCase() === heard.state?.toLowerCase()) ?? '';
+  const board = heard.board === 'State Board' ? (state && `${state} State Board`) : heard.board;
+  return {
+    name: heard.name ?? '',
+    classNumber: heard.classNumber ?? '',
+    state,
+    board: board && boardOptions(state).includes(board) ? board : '',
+  };
+}
+
+function LanguageChoice({ lang, onLang }) {
   const { t } = useT();
-  const [form, setForm] = useState(profile ?? { name: '', classNumber: '', state: '', board: '' });
+  return (
+    <fieldset className="language-choice">
+      <legend>{t('formLanguage')}</legend>
+      <div className="choices">
+        {Object.keys(STRINGS).map((code) => (
+          <label key={code} className={code === lang ? 'selected' : ''}>
+            <input type="radio" name="lang" value={code} checked={code === lang} onChange={() => onLang(code)} />
+            {STRINGS[code].langName}
+          </label>
+        ))}
+      </div>
+      <p className="note">{t('formLanguageNote')}</p>
+    </fieldset>
+  );
+}
+
+/** The details form: filled by voice or by hand on first visit, and used again to edit. */
+export function ProfileForm({ profile, initial, spoken, speechAvailable, onRedo, lang, onLang, onSave, onCancel, onDelete }) {
+  const { t } = useT();
+  const [form, setForm] = useState(profile ?? initial ?? BLANK);
   const [deleting, setDeleting] = useState(false);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
   const boards = boardOptions(form.state);
-  const complete = form.name.trim() && form.classNumber && form.state && boards.includes(form.board);
+  const complete = isComplete(form);
+  const save = () => complete && onSave({ ...form, name: form.name.trim(), lang });
 
   function submit(event) {
     event.preventDefault();
-    if (complete) onSave({ ...form, name: form.name.trim(), lang });
+    save();
+  }
+
+  function onAnswer(text) {
+    const yes = parseYesNo(text);
+    if (yes === null || (yes && !complete)) return false;
+    if (yes) save();
+    else onRedo();
+    return true;
   }
 
   return (
     <form className="panel profile-form" onSubmit={submit}>
       <h2>{t(profile ? 'editTitle' : 'formTitle')}</h2>
 
-      <fieldset className="language-choice">
-        <legend>{t('formLanguage')}</legend>
-        <div className="choices">
-          {Object.keys(STRINGS).map((code) => (
-            <label key={code} className={code === lang ? 'selected' : ''}>
-              <input type="radio" name="lang" value={code} checked={code === lang} onChange={() => onLang(code)} />
-              {STRINGS[code].langName}
-            </label>
-          ))}
-        </div>
-        <p className="note">{t('formLanguageNote')}</p>
-      </fieldset>
+      {spoken ? (
+        <>
+          <p className="hint-box" role="status">{t(complete ? 'introFilled' : 'introMissing')}</p>
+          <VoiceCommand label={t('sayYesNo')} speechAvailable={speechAvailable} onCommand={onAnswer} />
+          <button type="button" className="link" onClick={onRedo}>{t('introAgain')}</button>
+        </>
+      ) : (
+        <LanguageChoice lang={lang} onLang={onLang} />
+      )}
 
       <label className="field">
         {t('name')}
@@ -75,7 +119,7 @@ export function ProfileForm({ profile, lang, onLang, onSave, onCancel, onDelete 
         </select>
       </label>
 
-      <p className="note with-icon"><Icon name="lock" />{t('localOnly')}</p>
+      <p className="note with-icon"><Icon name="lock" />{t(spoken ? 'localSpoken' : 'localOnly')}</p>
 
       <div className="actions">
         <button type="submit" className="primary" disabled={!complete}>{t(profile ? 'save' : 'start')}</button>
@@ -87,6 +131,70 @@ export function ProfileForm({ profile, lang, onLang, onSave, onCancel, onDelete 
         </button>
       )}
     </form>
+  );
+}
+
+/** First visit: one spoken introduction instead of a form. The form remains for corrections. */
+function SignUp(props) {
+  const { lang, onLang, speechAvailable } = props;
+  const { t } = useT();
+  const [said, setSaid] = useState(null);
+  const [heard, setHeard] = useState(null); // { form, spoken }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  // On a phone the form sits below the headline: bring it into view once it is filled.
+  useEffect(() => {
+    if (heard) document.querySelector('.profile-form')?.scrollIntoView({ block: 'start' });
+  }, [heard]);
+
+  async function read(value) {
+    setBusy(true);
+    setError(null);
+    try {
+      const reply = await postJson('/api/profile', { text: value.text });
+      setHeard({ form: fromIntroduction(reply), spoken: true });
+      setSaid(null);
+    } catch (failure) {
+      setError({ code: failure.code, value });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (heard || !speechAvailable) {
+    return (
+      <ProfileForm
+        {...props}
+        key={heard ? 'filled' : 'empty'}
+        initial={heard?.form}
+        spoken={heard?.spoken}
+        onRedo={() => setHeard(null)}
+      />
+    );
+  }
+
+  return (
+    <div>
+      <VoiceStep
+        id="intro"
+        title={t('introTitle')}
+        prompt={t('introPrompt')}
+        kind="intro"
+        maxSec={30}
+        speechAvailable={speechAvailable}
+        value={said}
+        onChange={setSaid}
+        onConfirm={read}
+      >
+        <LanguageChoice lang={lang} onLang={onLang} />
+        <OwnWords label={t('introExampleLabel')}>{t('introExample')}</OwnWords>
+      </VoiceStep>
+      <p className="note">{t('localSpoken')}</p>
+      {busy && <p className="working" role="status">{t('thinking')}</p>}
+      {error && <Failure code={error.code} onRetry={busy ? null : () => read(error.value)} />}
+      <button type="button" className="link" onClick={() => setHeard({ form: BLANK })}>{t('introType')}</button>
+    </div>
   );
 }
 
@@ -110,7 +218,7 @@ export function Welcome(props) {
           </div>
         </div>
       </section>
-      <ProfileForm {...props} />
+      <SignUp {...props} />
     </div>
   );
 }

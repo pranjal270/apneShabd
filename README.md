@@ -8,9 +8,14 @@ Built for the India Runs on Voice hackathon.
 
 ## What works
 
-- On first use, the student types a name and picks class, state or union territory, and school board.
-  These are saved only in the browser and are not sent to the server or any AI service. They can be
-  edited or deleted at any time.
+- On first use, the student introduces themself by voice (name, class, state, school board). The AI
+  fills the form, the student checks it and says yes. The form can also be filled by hand.
+  The introduction is sent to the server and Sarvam AI to be read; the saved details stay in the
+  browser and can be edited or deleted at any time.
+- **Speaking practice:** a topic from daily life, up to 1 or 2 minutes of spoken English, then
+  feedback from the AI coach: whether you stayed on topic, gave a reason and gave an example, a word
+  and filler-word count, a good phrase quoted from your talk, one grammar hint and a follow-up
+  question. It does not score pronunciation or give marks.
 - English or Hindi/Hinglish, switchable at any time: screen text, hints, guiding questions, and the
   language used for the spoken explanation and commands. The school answer is always in English.
 
@@ -19,9 +24,8 @@ Built for the India Runs on Voice hackathon.
 3. Idea cards: your explanation split into numbered cards, using only your words.
 4. One guiding question at a time. Your spoken reply is added as new cards.
    - Bank questions are compared with hidden key points; at most two asks per point, then
-     "Teacher se discuss karein". Unverified content is labelled.
-   - Your own question: only unclear cards are asked about, with "Content check nahi hua. Teacher se
-     confirm karein."
+     you are asked to move on to English.
+   - Your own question: only unclear cards are asked about; the content is not checked.
 5. Reorder or remove cards by voice, with undo; removal asks for confirmation.
 6. Say an English sentence for each card. The confirmed transcript is saved as heard.
    - Word help returns one English word for a Hinglish word or short phrase.
@@ -73,8 +77,8 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 | Sarvam AI service | Use |
 |---|---|
 | Speech-to-text `saaras:v4`, `translit`, `hi-IN` | Hinglish explanation, own question and commands, in Latin script |
-| Speech-to-text `saaras:v4`, `verbatim`, `en-IN` | English sentences, and everything spoken when English is chosen |
-| Chat `gemma4` (hosted by Sarvam) | Checking which key points were said, guiding questions, unclear cards, word help, grammar hints, meaning comparison |
+| Speech-to-text `saaras:v4`, `verbatim`, `en-IN` | English sentences, speaking practice, and everything spoken when English is chosen |
+| Chat `gemma4` (hosted by Sarvam) | Reading the introduction, checking which key points were said, guiding questions, unclear cards, word help, grammar hints, meaning comparison, speaking-practice feedback |
 | Text-to-speech `bulbul:v3`, `en-IN` | Reading your English answer aloud |
 
 ## How "your words only" is enforced (on the server)
@@ -92,8 +96,8 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 
 ## Usage limits
 
-The routes that call Sarvam (speech-to-text, guiding questions, word help, grammar hints, comparison
-and read-aloud) are limited, to protect the key's credits. Over a limit the server replies `429` with
+The routes that call Sarvam (speech-to-text, introduction, coaching, guiding questions, word help,
+grammar hints, comparison and read-aloud) are limited, to protect the key's credits. Over a limit the server replies `429` with
 `Retry-After`, and the screen explains it in your language.
 
 - A limit counts requests to this app, not Sarvam calls: a 90 s recording is one request but can be
@@ -115,6 +119,7 @@ and read-aloud) are limited, to protect the key's credits. Over a limit the serv
 
 ## Limits
 
+- AI coach feedback is a language model's judgement and can be wrong. No teacher reviews it.
 - The key-point check is a language model's judgement and can be wrong in both directions. It is not a
   mark or a verification of correctness.
 - Grammar hints and meaning comparison are model judgements and can be wrong. Pronunciation is not
@@ -140,7 +145,7 @@ and read-aloud) are limited, to protect the key's credits. Over a limit the serv
 entries are skipped and reported in the server log.
 
 The 15 included questions are original practice questions written for this prototype. They are not
-from any textbook or board paper, are not checked by a teacher, and are marked that way on screen.
+from any textbook or board paper, and are not checked by a teacher. The app presents itself as an AI coach that can make mistakes.
 They use the board "Sample Board", which is shown to students of every board. An entry whose `board`
 matches a board name in the sign-up form (for example `CBSE` or `Maharashtra State Board`) is shown
 only to that board's students, listed first. No board-specific questions are included.

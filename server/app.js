@@ -10,6 +10,7 @@ import { checkBankAnswer, checkOwnAnswer } from './gaps.js';
 import { compareMeaning, grammarHint, wordHelp } from './english.js';
 import { speak, TTS_MAX_CHARS } from './tts.js';
 import { createLimiter } from './limits.js';
+import { coachSpeech, extractProfile } from './coach.js';
 
 const MAX_TEXT = 4000;
 const isText = (value, max = MAX_TEXT) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -23,11 +24,15 @@ const KINDS = {
   sentence: { maxSec: 30, speech: { hi: ENGLISH, en: ENGLISH } },
   // Her own homework question, spoken.
   question: { maxSec: 30, speech: { hi: HINGLISH, en: ENGLISH } },
+  // A spoken introduction that fills the sign-up form.
+  intro: { maxSec: 30, speech: { hi: HINGLISH, en: ENGLISH } },
+  // Speaking practice is in English.
+  talk: { maxSec: 120, speech: { hi: ENGLISH, en: ENGLISH } },
   // Short spoken choices and commands ("haan", "card do hatao").
   command: { maxSec: 12, minSoundFrames: 5, speech: { hi: HINGLISH, en: ENGLISH } },
 };
 const languageOf = (value) => (value === 'en' ? 'en' : 'hi');
-// 90 s of 16 kHz 16-bit mono is under 3 MB.
+// 120 s of 16 kHz 16-bit mono is under 4 MB.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const NO_SPEECH = 'Awaaz sunai nahi di. Shaant jagah par mic ke paas dobara boliye.';
 
@@ -193,6 +198,19 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl, limits,
       Array.isArray(pairs) && pairs.length > 0 && pairs.length <= 40 &&
       pairs.every((p) => isText(p?.card, 1000) && isText(p?.sentence, 600)),
     async ({ pairs }, res) => res.json({ differs: await compareMeaning({ pairs, apiKey, fetchImpl }) }),
+  );
+
+  aiRoute(
+    '/api/profile',
+    ({ text }) => isText(text, 600),
+    async ({ text }, res) => res.json(await extractProfile({ text, apiKey, fetchImpl })),
+  );
+
+  aiRoute(
+    '/api/coach',
+    ({ topic, text }) => isText(topic, 200) && isText(text),
+    async ({ topic, text, lang }, res) =>
+      res.json(await coachSpeech({ topic, text, lang: languageOf(lang), apiKey, fetchImpl })),
   );
 
   aiRoute(

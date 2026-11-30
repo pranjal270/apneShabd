@@ -48,6 +48,7 @@ export function parseNumber(text) {
 /** Returns { ownQuestion } or { classNumber, subject } with whichever parts were heard. */
 export function parseChoice(text) {
   const joined = words(text).join(' ');
+  if (/\b(speaking|speak|practice|practise|bolne|bolna)\b/.test(joined) && !/\bquestion|sawaal|sawal\b/.test(joined)) return { talk: true };
   if (/\b(apna|apni|mera|meri|my own|own|homework) ?(sawaal|sawal|saval|question|prashn)?\b/.test(joined) && !/\bclass\b/.test(joined)) {
     return { ownQuestion: true };
   }
@@ -71,6 +72,18 @@ export function asksForAnswer(text) {
     /\b(sentence|translate|translation)\b.*\b(bana|banao|likh|likho|bata|batao|kar|karo|do)\b/.test(joined) ||
     /\btranslate (it|this|that|my|the)\b|\b(write|make|give)\b.*\bsentence\b/.test(joined)
   );
+}
+
+/** Commands in speaking practice: { type: 'topic' | 'again' } | { type: 'minutes', minutes: 1 | 2 } */
+export function parseTalkCommand(text) {
+  const joined = words(text).join(' ');
+  if (/\b(topic|next|agla|doosra|dusra|badlo|change)\b/.test(joined)) return { type: 'topic' };
+  if (/\b(again|dobara|phirse|phir se|repeat)\b/.test(joined)) return { type: 'again' };
+  if (/\bminutes?\b|\bminat\b/.test(joined)) {
+    if (/\b(2|two|do)\b/.test(String(text).toLowerCase())) return { type: 'minutes', minutes: 2 };
+    if (/\b(1|one|ek)\b/.test(joined)) return { type: 'minutes', minutes: 1 };
+  }
+  return null;
 }
 
 const WORD_FILLER = new Set(

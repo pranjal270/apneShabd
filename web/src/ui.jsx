@@ -1,5 +1,17 @@
 // Small shared pieces: icons, the microphone control and her own words.
+import { useEffect, useRef } from 'react';
 import { useT } from './i18n.jsx';
+
+/** Scrolls something new into view, so nobody has to know it appeared off screen. */
+export function useReveal(trigger) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!trigger) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+  }, [trigger]);
+  return ref;
+}
 
 const PATHS = {
   mic: 'M12 15a3.5 3.5 0 0 0 3.500-3.5v-5a3.500 3.500 0 0 0-7 0v5A3.500 3.500 0 0 0 12 15Zm-6.500-3.500a6.500 6.500 0 0 0 13 0M12 18v3.500M8.500 21.500h7',
@@ -104,8 +116,9 @@ export function OwnWords({ children, label }) {
 
 export function Failure({ code, onRetry }) {
   const { t, error } = useT();
+  const ref = useReveal(code);
   return (
-    <div className="failure" role="alert">
+    <div className="failure reveal" role="alert" ref={ref}>
       <p>{error(code)}</p>
       {onRetry && <button type="button" onClick={onRetry}>{t('retry')}</button>}
     </div>

@@ -217,6 +217,8 @@ progress::-moz-progress-bar { background: var(--pink); }
 .mic-compact .mic-label { font-size: 1.1rem; }
 
 .command { margin-top: 0.9rem; }
+.say-list { list-style: none; display: grid; gap: 0.5rem; margin: 0.5rem 0; padding: 0; }
+.say-list q { display: inline-block; margin-right: 0.4rem; padding: 0.1rem 0.65rem; background: var(--sun-soft); border: 1.5px solid var(--ink); border-radius: 99px 99px 99px 4px; color: var(--ink); font-weight: 600; }
 .tap { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
 .heard { color: var(--muted); font-size: 0.9rem; }
 .heard.missed { color: var(--record); font-weight: 600; }
@@ -280,6 +282,146 @@ progress::-moz-progress-bar { background: var(--pink); }
 .empty { color: var(--muted); padding: 0.75rem 0; }
 .typing { display: grid; gap: 0.6rem; justify-items: start; margin-top: 1.35rem; padding-top: 1.1rem; border-top: 2.5px dashed var(--grid); }
 .word-form { display: flex; gap: 0.75rem; width: 100%; }
+
+/* Less scrolling: tighter pages, actions that stay in reach */
+.topbar { padding-block: 0.45rem 0.55rem; }
+.logo { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+.wordmark { font-size: 1.45rem; }
+.tagline { font-size: 0.78rem; }
+main { padding-block: 1.1rem 2rem; }
+h2 { font-size: 1.35rem; }
+.panel { margin-bottom: 1.1rem; padding-top: 1.35rem; padding-bottom: 1.1rem; }
+.question-banner { margin-bottom: 1.1rem; padding-block: 0.55rem 0.7rem; }
+.question-banner p { margin: 0 0 0.2rem; font-size: 0.8rem; }
+.question-banner h1 { font-size: clamp(1.15rem, 2.2vw, 1.5rem); }
+.prompt { margin: 0.35rem 0; }
+.mic { margin-top: 0.7rem; }
+.mic button.mic-button { width: 4.25rem; height: 4.25rem; }
+.mic .buddy { width: 3.5rem; }
+.mic.mic-compact button.mic-button { width: 3.25rem; height: 3.25rem; }
+.own { margin-top: 0.7rem; }
+.ideas { gap: 0.7rem; margin: 0.8rem 0; }
+.ideas li { padding: 0.5rem 0.75rem; }
+.ideas p { font-size: 1.15rem; line-height: 1.45; }
+.command { margin-top: 0.6rem; }
+.say-list { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+.actions { margin-top: 0.9rem; }
+.actions.end { padding-top: 0.8rem; }
+.actions.idea-nav { margin: 0 0 1rem; gap: 0.6rem; }
+.back { margin-bottom: 1.1rem; }
+.dock { position: sticky; bottom: 0; z-index: 5; margin-inline: -0.5rem; padding: 0.7rem 0.5rem; background: var(--paper); border-radius: 0 0 16px 16px; }
+.dock .working { margin: 0; }
+.reveal { scroll-margin-block: 1rem 6rem; }
+.subjects.picked { margin-block: 0.8rem; }
+.subjects.picked button { flex-direction: row; min-height: 3.25rem; font-size: 1.02rem; }
+.subjects.picked button .icon { width: 1.5rem; height: 1.5rem; }
+.subjects.picked small, .subjects.picked button::after { display: none; }
+.question-list { gap: 0.65rem; }
+.question-list button { padding-block: 0.55rem; }
+.typing { margin-top: 0.9rem; padding-top: 0.8rem; }
+.steps { margin-block: 1rem; }
+.steps li { padding-block: 0.3rem; }
+.steps li:not(:last-child)::after { top: 2.7rem; bottom: -0.3rem; }
+.dot { width: 2.15rem; height: 2.15rem; }
+.profile-form fieldset, .field { margin-top: 0.75rem; }
+.profile-form input:not([type='radio']), .profile-form select { min-height: 2.75rem; }
+.choices label { min-height: 2.75rem; }
+.note.with-icon { margin-top: 0.8rem; }
+.intro h1 { font-size: clamp(2rem, 4vw, 3.1rem); }
+.example { margin-top: 1.1rem; }
+
+@media (max-width: 52rem) {
+  .steps { margin: 0; }
+  .steps li { padding: 0; }
+  .steps li:not(:last-child)::after { top: calc(0.9rem - 2px); bottom: auto; left: calc(50% + 1.2rem); right: calc(-50% + 1.2rem); }
+  .dot { width: 1.8rem; height: 1.8rem; font-size: 0.85rem; }
+  .workspace { gap: 0.75rem; }
+  aside > .link { display: block; margin-left: auto; min-height: 2rem; padding: 0; font-size: 0.85rem; }
+  .intro h1 { font-size: 1.7rem; }
+  .intro > p { display: none; }
+  .welcome { gap: 1.1rem; }
+}
+@media (max-width: 34rem) {
+  body { font-size: 0.98rem; }
+  main { padding-inline: 0.75rem; padding-top: 0.75rem; }
+  .topbar { padding-inline: 0.75rem; }
+  .panel { padding-inline: 0.85rem; }
+  .panel::before { left: 18px; right: 18px; }
+  .panel-head { flex-wrap: nowrap; }
+  .panel-head .note { display: none; }
+  .panel-head button { min-height: 2.5rem; padding-inline: 0.75rem; }
+  .ideas li { grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem 0.65rem; }
+  .ideas .tools button { width: 2.4rem; min-height: 2.4rem; }
+  .subjects { gap: 0.65rem; }
+  .subjects button { min-height: 3.5rem; }
+  .subjects.picked { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .subjects.picked button { padding-inline: 0.25rem; font-size: 0.85rem; }
+  .subjects.picked button .icon { display: none; }
+  .actions.dock { flex-wrap: nowrap; gap: 0.6rem; }
+  .actions.dock button { flex: 1 1 0; padding-inline: 0.5rem; font-size: 0.92rem; }
+  .actions.idea-nav button { flex: 1 1 0; padding-inline: 0.35rem; font-size: 0.85rem; }
+  .say-list { display: grid; gap: 0.35rem; font-size: 0.8rem; }
+  .say-list li { display: flex; align-items: baseline; gap: 0.4rem; }
+  .say-list q { flex: none; margin: 0; }
+  .topbar { padding-block: 0.3rem 0.4rem; }
+  .segmented button { min-height: 1.9rem; }
+  .profile-button { min-height: 2.4rem; }
+  aside > .link { min-height: 1.5rem; font-size: 0.78rem; }
+  .workspace { gap: 0.5rem; }
+  .question-banner { margin-bottom: 0.9rem; padding: 0.45rem 0.75rem 0.55rem; box-shadow: 3px 3px 0 var(--ink); }
+  .question-banner p { font-size: 0.7rem; }
+  .question-banner h1 { font-size: 1.02rem; }
+  .badge { font-size: 0.65rem; }
+  .steps li { font-size: 0.68rem; gap: 0.15rem; }
+  .actions.dock button { min-height: 2.7rem; line-height: 1.25; }
+  .notice { margin-bottom: 0.7rem; padding: 0.55rem 0.8rem; font-size: 0.88rem; }
+}
+
+/* On a laptop the voice commands sit beside the ideas, so both are on screen. */
+@media (min-width: 66rem) {
+  .ideas-panel { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 1.5rem; align-content: start; }
+  .ideas-panel > * { grid-column: 1 / -1; }
+  .ideas-panel > .ideas { grid-column: 1; grid-row: 2; align-content: start; }
+  .ideas-panel > .command, .ideas-panel > .hint-box { grid-column: 2; grid-row: 2; align-self: start; margin-top: 0.8rem; }
+  .ideas-panel > .reveal:not(.hint-box) { grid-row: 3; }
+  .ideas-panel .say-list { display: grid; font-size: 0.85rem; }
+  .ideas-panel .mic-compact .mic-label { font-size: 0.98rem; }
+  .ideas-panel > .panel-head { grid-column: 1; grid-row: 1; flex-wrap: nowrap; }
+  .ideas-panel > .dock { position: static; grid-column: 2; grid-row: 1; align-self: start; flex-direction: column; gap: 0.55rem; margin: 0; padding: 0; border: 0; }
+  .ideas-panel > .dock button { min-height: 2.6rem; }
+}
+@media (min-width: 52.01rem) {
+  .profile-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.9rem; }
+  .profile-form > * { grid-column: 1 / -1; }
+  .profile-form > .field:has(select) { grid-column: auto; align-content: start; }
+  .profile-form .link { justify-self: start; }
+}
+
+.language-choice { margin: 0.5rem 0 0; padding: 0; border: 0; }
+.language-choice legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
+
+@media (max-width: 34rem) {
+  .language-choice .note { display: none; }
+  .own figcaption { margin-bottom: 0.1rem; }
+}
+
+/* Speaking practice */
+.topic { margin: 0.6rem 0 0.2rem; padding: 0.6rem 0.9rem; background: var(--sky-soft); border: var(--edge); border-radius: 18px 6px 18px 6px; font-family: var(--display); font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+.talk-options { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.7rem 0; }
+.talk-options button { min-height: 2.6rem; }
+.talk-options button[aria-pressed='true'] { background: var(--sun); }
+.checks { list-style: none; display: grid; gap: 0.5rem; margin: 0.8rem 0; padding: 0; }
+.checks li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.8rem; background: var(--paper); border: 2px dashed var(--ink); border-radius: 14px; font-weight: 600; }
+.checks li.passed { background: var(--leaf-soft); border-style: solid; }
+.checks small { display: inline; margin-left: auto; }
+.subjects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.subjects button:nth-child(4) { background: var(--sky-soft); }
+.subjects.picked { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 66rem) { .subjects, .subjects.picked { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) {
+  .subjects button { flex-direction: column; padding: 0.5rem 0.25rem; font-size: 0.95rem; }
+  .subjects small { display: none; }
+}
 
 @keyframes settle { from { font-variation-settings: 'BNCE' -100, 'INFM' 100; } }
 @keyframes wiggle { 30% { font-variation-settings: 'BNCE' -80, 'INFM' 100; } 65% { font-variation-settings: 'BNCE' 100, 'INFM' 100; } }
