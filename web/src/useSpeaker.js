@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isRecording, setAppSpeaking } from './useRecorder.js';
+
+/** Reads text aloud. phase: idle | loading | playing */
+export function useSpeaker() {
+  const [phase, setPhase] = useState('idle');
+  const [error, setError] = useState(null);
+  const player = useRef(null);
+  const generation = useRef(0);
+
+  const stop = useCallback(() => {
+    generation.current += 1;
+    const current = player.current;
+    player.current = null;
+    if (current) {
+      current.audio.pause();
+      URL.revokeObjectURL(current.url);
+    }
+    setAppSpeaking(false);
+    setPhase('idle');
+  }, []);
+
+  useEffect(() => stop, [stop]);
+
+  const speak = useCallback(
+    async (text) => {
+      stop();
+      if (isRecording()) {
+        setError('Pehle recording rokiye.');
+        return;
+      }
+      const mine = generation.current;
+      setError(null);
+      setPhase('loading');
+      // Blocks recording from the moment she asks, including while the audio loads.
+      setAppSpeaking(true);
+      try {
+        const response = await fetch('/api/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        });
+        if (!response.ok) throw new Error((await response.json()).error?.message);
+        const url = URL.createObjectURL(await response.blob());
+        if (mine !== generation.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const audio = new Audio(url);
+        player.current = { audio, url };
+        audio.onended = stop;
+        await audio.play();
+        setPhase('playing');
+      } catch (failure) {
+        if (mine !== generation.current) return;
+        stop();
+        setError(failure.message || 'Awaaz nahi chal payi. Retry karein.');
+      }
+    },
+    [stop],
+  );
+
+  return { phase, error, speak, stop };
+}

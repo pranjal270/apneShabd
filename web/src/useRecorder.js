@@ -3,6 +3,12 @@ import { toWav } from './audio.js';
 
 // Only one recorder may use the microphone at a time.
 let activeRecorder = null;
+// The app must never record its own voice.
+let appSpeaking = false;
+export const setAppSpeaking = (value) => {
+  appSpeaking = value;
+};
+export const isRecording = () => Boolean(activeRecorder);
 
 const MIC_MESSAGES = {
   NotAllowedError: 'Mic ki permission nahi mili. Browser settings mein mic allow karein.',
@@ -102,6 +108,10 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
   }, []);
 
   const start = useCallback(async () => {
+    if (appSpeaking) {
+      setError('App abhi bol raha hai. Awaaz khatam hone dein ya “Rokiye” dabayein.');
+      return;
+    }
     if (activeRecorder) {
       setError('Pehle doosri recording rokiye.');
       return;

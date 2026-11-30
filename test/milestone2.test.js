@@ -103,19 +103,19 @@ const bank = { questionId: 'sample-sci-8-friction', cards: ['floor geela ho to p
 
 test('a guiding question that leaks the answer is replaced', async () => {
   const leak = '{"question":"Kya water ek thin layer banata hai?"}';
-  const { body } = await check(['{"covered":[]}', leak, leak], bank);
+  const { body } = await check(['{"points":[]}', leak, leak], bank);
   assert.equal(body.next.question, FALLBACK_QUESTION);
   assert.doesNotMatch(JSON.stringify(body), /layer|opposes|key_points/);
 });
 
 test('non-question model output never reaches the screen', async () => {
   const answer = '{"question":"Paani friction ghata deta hai."}';
-  const { body } = await check(['{"covered":[]}', answer, answer], bank);
+  const { body } = await check(['{"points":[]}', answer, answer], bank);
   assert.equal(body.next.question, FALLBACK_QUESTION);
 });
 
 test('two asks per point, then the teacher', async () => {
-  const covered = '{"points":[{"n":3,"quote":"pair fisalta hai"},{"n":1,"quote":"words she never said"}]}';
+  const covered = '{"points":[{"n":3,"card":1},{"n":1,"card":7},{"n":2,"card":0}]}';
   const done = await check([covered], { ...bank, asked: { p1: 2, p2: 2 } });
   assert.deepEqual([done.body.next, done.body.teacher, done.body.verified], [null, true, false]);
   assert.equal(done.requests.length, 1);

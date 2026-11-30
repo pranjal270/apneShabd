@@ -5,9 +5,7 @@ The app does not write, complete or rewrite the answer.
 
 Built for the India Runs on Voice hackathon.
 
-## Status: milestone 2 of 4
-
-Working now:
+## What works
 
 1. Choose class, subject and question by voice, or speak your own homework question and confirm it.
 2. Explain in Hinglish (up to 90 s), read the transcript and say "haan" or "nahi".
@@ -18,11 +16,14 @@ Working now:
    - Your own question: only unclear cards are asked about, with "Content check nahi hua. Teacher se
      confirm karein."
 5. Reorder or remove cards by voice, with undo; removal asks for confirmation.
-6. "Answer likh do" is refused with a question back.
+6. Say an English sentence for each card. The confirmed transcript is saved as heard.
+   - Word help returns one English word for a Hinglish word or short phrase.
+   - Grammar help gives one hint about one mistake, never a corrected sentence.
+7. "Answer likh do" or "sentence bana do" is refused with a question back.
+8. See each Hinglish card beside your English sentence, ask which meanings seem different, and hear
+   your English answer read aloud. Recording is blocked while the app is speaking.
 
 Tap and typing controls appear after two failed voice attempts, or when voice is unavailable.
-
-Not built yet: the English answer builder, word and grammar help, comparison and read-aloud.
 
 ## Run
 
@@ -38,7 +39,7 @@ code, run `docker compose up --build`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `SARVAM_API_KEY` | empty | Sarvam AI key, used only by the server. Needed for speech-to-text and guiding questions. |
+| `SARVAM_API_KEY` | empty | Sarvam AI key, used only by the server. Needed for all voice and AI features. |
 | `APP_PORT` | `8000` | Port on your computer. |
 
 Without a key you can still choose a question and type an explanation to get idea cards.
@@ -50,7 +51,8 @@ The microphone works on `localhost`. Any other host needs HTTPS.
 |---|---|
 | Choosing | "Class nine, science", "Number ek", "Apna sawaal" |
 | Confirming | "Haan", "Nahi", "Dobara" |
-| Cards | "Card teen ko pehle rakho", "Card ek ko neeche karo", "Card 4 ko card 2 se pehle", "Card do hata do", "Undo", "Aage" (guiding question) |
+| Cards | "Card teen ko pehle rakho", "Card ek ko neeche karo", "Card 4 ko card 2 se pehle", "Card do hata do", "Undo", "Aage" (guiding question), "English" (start the answer) |
+| English | "Paani ko English mein kya kehte hain", "Grammar hint", "Agla", "Pichla", "Compare", "Sunao", "Cards" |
 
 Commands are matched by fixed rules. Anything unclear is rejected so you can say it again.
 
@@ -59,20 +61,27 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 | Sarvam AI service | Use |
 |---|---|
 | Speech-to-text `saaras:v4`, `translit` | Explanation, own question and commands, in Latin script |
-| Chat `sarvam-105b` | Checking which key points were said, writing guiding questions, finding unclear cards |
+| Chat `gemma4` (hosted by Sarvam) | Checking which key points were said, guiding questions, unclear cards, word help, grammar hints, meaning comparison |
+| Text-to-speech `bulbul:v3`, `en-IN` | Reading your English answer aloud |
 
 ## How "your words only" is enforced (on the server)
 
 - Cards are cut from the transcript by punctuation and joining words. No model is involved.
-- A key point counts as said only if the model quotes words that appear in your cards.
+- A key point counts as said only if the model ties it to one of your cards.
 - For bank questions, model text is shown only if it is a short question that avoids the key points'
   unused English words. Otherwise, after one retry, a fixed question is shown.
 - For your own question, the model only picks a card. The question wording is fixed and quotes you.
+- Word help is shown only if the reply is a single word, for a phrase of at most four words.
+- For grammar help the model only picks a mistake type and up to three of your words. The hint text is
+  fixed.
+- Comparison returns card numbers only. Your English answer is your confirmed sentences joined in card
+  order.
 
 ## Audio and privacy
 
 - The browser converts each recording to 16 kHz mono WAV and sends it to this app's server, which
-  sends it to Sarvam AI. Card and question text is also sent to Sarvam AI for guiding questions.
+  sends it to Sarvam AI. Card, question and sentence text is also sent to Sarvam AI for guiding questions, help, comparison and
+  read-aloud.
 - The server keeps audio in memory only and wipes it after the request.
 - If a request fails, the browser holds the recording in memory for Retry, until it succeeds, a new
   recording starts, or the session is cleared.
@@ -82,9 +91,11 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 
 - The key-point check is a language model's judgement and can be wrong in both directions. It is not a
   mark or a verification of correctness.
+- Grammar hints and meaning comparison are model judgements and can be wrong. Pronunciation is not
+  scored.
+- Word help can be asked repeatedly; it still never returns more than one word at a time.
 - The leak filter checks English words only. A guiding question could still hint too strongly, for
   example with a Hindi equivalent.
-- A guiding question can take several seconds (up to about 20 s seen in testing).
 - Sarvam accepts up to 30 s per request, so longer explanations are cut at quiet points and the
   transcripts joined. A word can be affected if there is no pause near a cut.
 - Silence detection is a simple volume threshold. Loud background noise is not detected as such.

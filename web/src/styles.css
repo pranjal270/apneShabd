@@ -47,4 +47,7 @@ textarea { font: inherit; width: 100%; padding: 0.75rem; border: 1.5px solid var
 .ideas li.doomed { outline: 2px solid var(--danger); }
 .badge { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; font-size: 0.75rem; background: var(--warn-bg); border-radius: 999px; }
 .gap { background: var(--warn-bg); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+.next { width: 100%; margin-top: 1rem; }
+input { font: inherit; min-height: 3rem; padding: 0 0.75rem; border: 1.5px solid var(--line); border-radius: 0.75rem; }
+.ideas p { margin: 0 0 0.25rem; }
 footer { margin-top: 1.5rem; color: var(--muted); font-size: 0.9rem; }

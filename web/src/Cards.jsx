@@ -10,7 +10,7 @@ const REFUSAL =
 export const newCards = (pieces) => pieces.map((piece) => ({ id: crypto.randomUUID(), text: piece.text }));
 
 /** board: { cards, history, asked, gap, result } */
-export default function Cards({ question, board, setBoard, speechAvailable }) {
+export default function Cards({ question, board, setBoard, onEnglish, speechAvailable }) {
   const { cards, history, asked, gap, result } = board;
   const [pendingRemove, setPendingRemove] = useState(null); // card number
   const [refused, setRefused] = useState(false);
@@ -53,6 +53,7 @@ export default function Cards({ question, board, setBoard, speechAvailable }) {
   function run(command) {
     setRefused(command.type === 'refuse');
     if (command.type === 'check' && !busy && cards.length) check(cards, asked);
+    if (command.type === 'english' && !busy && cards.length) onEnglish();
     if (command.type === 'remove') setPendingRemove(command.card);
     if (command.type === 'move') edit((b) => ({ cards: applyCardCommand(b.cards, command), history: [...b.history, b.cards] }));
     if (command.type === 'undo' && history.length) edit((b) => ({ cards: b.history.at(-1), history: b.history.slice(0, -1) }));
@@ -124,7 +125,7 @@ export default function Cards({ question, board, setBoard, speechAvailable }) {
           <VoiceCommand
             key="edit"
             label="Command boliye"
-            hint="“Card 2 ko pehle rakho” · “Card 3 hatao” · “Undo” · “Aage” (guiding sawaal)"
+            hint="“Card 2 ko pehle rakho” · “Card 3 hatao” · “Undo” · “Aage” (guiding sawaal) · “English” (answer banayein)"
             speechAvailable={speechAvailable}
             onCommand={onCommand}
           >
@@ -137,10 +138,13 @@ export default function Cards({ question, board, setBoard, speechAvailable }) {
               </span>
             ))}
             <button type="button" disabled={!history.length} onClick={() => run({ type: 'undo' })}>Undo</button>
-            <button type="button" className="primary" disabled={busy || !cards.length} onClick={() => run({ type: 'check' })}>Aage</button>
+            <button type="button" disabled={busy || !cards.length} onClick={() => run({ type: 'check' })}>Aage</button>
           </VoiceCommand>
         )}
         {refused && <p className="gap" role="status">{REFUSAL}</p>}
+        <button type="button" className="primary next" disabled={busy || !cards.length} onClick={onEnglish}>
+          English answer banayein →
+        </button>
       </section>
 
       <div aria-live="polite">

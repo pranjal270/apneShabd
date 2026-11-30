@@ -67,19 +67,48 @@ export function asksForAnswer(text) {
   return (
     /\b(answer|ans|jawab|jawaab|uttar)\b.*\b(likh|likho|likhdo|bata|batao|batado|banao|bana|de|dedo|write|tell|give)\b/.test(joined) ||
     /\b(write|tell|give|make)\b.*\b(answer|it for me)\b/.test(joined) ||
-    /\b(tum|aap) (hi )?(likh|likho|likhiye|bata|batao|bataiye)\b/.test(joined)
+    /\b(tum|aap) (hi )?(likh|likho|likhiye|bata|batao|bataiye)\b/.test(joined) ||
+    /\b(sentence|translate|translation)\b.*\b(bana|banao|likh|likho|bata|batao|kar|karo|do)\b/.test(joined)
   );
+}
+
+const WORD_FILLER = new Set(
+  ('ko ka ki ke english angrezi mein me main kya kehte kahte bolte hain hai word batao bataiye meaning of for the what ' +
+    'is in chahiye mujhe matlab kaise bolein bolen say how do').split(' '),
+);
+
+/**
+ * Commands while writing English.
+ * { type: 'refuse' | 'grammar' | 'next' | 'previous' | 'compare' | 'cards' | 'speak' } | { type: 'word', phrase }
+ */
+export function parseEnglishCommand(text) {
+  if (asksForAnswer(text)) return { type: 'refuse' };
+  const list = words(text);
+  const joined = list.join(' ');
+  if (/\b(english|angrezi) (mein|me|main)\b|\bword\b|\bkya (kehte|kahte|bolte)\b|\bmeaning\b/.test(joined)) {
+    // Read the raw words: here "do" may be part of what she is asking about.
+    const raw = String(text).toLowerCase().split(/[^a-z0-9ऀ-ॿ]+/).filter((w) => w && !WORD_FILLER.has(w));
+    return raw.length >= 1 && raw.length <= 4 ? { type: 'word', phrase: raw.join(' ') } : null;
+  }
+  if (/\b(grammar|gramar|hint|galti|mistake)\b/.test(joined)) return { type: 'grammar' };
+  if (/\b(sunao|sunaiye|sunna|read|padho|padhiye)\b/.test(joined)) return { type: 'speak' };
+  if (/\b(compare|milao|milaiye|poora answer|pura answer)\b/.test(joined)) return { type: 'compare' };
+  if (/\b(cards?)\b/.test(joined)) return { type: 'cards' };
+  if (/\b(agla|next|aage)\b/.test(joined)) return { type: 'next' };
+  if (/\b(pichla|pichhla|previous|peeche|piche|back)\b/.test(joined)) return { type: 'previous' };
+  return null;
 }
 
 /**
  * Card commands. Card numbers are 1-based.
- * { type: 'check' | 'undo' | 'refuse' } | { type: 'remove', card } | { type: 'move', from, to }
+ * { type: 'check' | 'undo' | 'refuse' | 'english' } | { type: 'remove', card } | { type: 'move', from, to }
  */
 export function parseCardCommand(text, count) {
   if (asksForAnswer(text)) return { type: 'refuse' };
   const list = words(text);
   const joined = list.join(' ');
   if (/\b(undo|andu|andoo|un do|an do|wapas|vapas|waapas)\b/.test(joined)) return { type: 'undo' };
+  if (/\b(english|angrezi|inglish)\b/.test(joined)) return { type: 'english' };
   if (/\b(check|aage|next|sawaal pooch\w*|sawal puch\w*|ho gaya)\b/.test(joined)) return { type: 'check' };
 
   // "pehle"/"pahle" mean "before/first" in a move, so they are not card numbers here.

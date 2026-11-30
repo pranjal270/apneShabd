@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import ChooseQuestion from './ChooseQuestion.jsx';
 import VoiceStep from './VoiceStep.jsx';
 import Cards, { newCards } from './Cards.jsx';
+import English from './English.jsx';
 import { postJson } from './api.js';
 import { asksForAnswer } from './commands.js';
 
 const STORE_KEY = 'apne-shabd-session-v2';
-// board: null until her explanation is confirmed.
-const EMPTY = { question: null, explanation: null, board: null };
+// board: null until her explanation is confirmed. english: null until she starts the English answer.
+const EMPTY = { question: null, explanation: null, board: null, english: null };
 
 function loadSession() {
   try {
@@ -78,6 +79,14 @@ export default function App() {
     [],
   );
 
+  const setEnglish = useCallback(
+    (update) => setSession((s) => (s.english ? { ...s, english: update(s.english) } : s)),
+    [],
+  );
+  // Sentences are kept by card, so going back to the cards loses nothing.
+  const showEnglish = (open) =>
+    setSession((s) => ({ ...s, english: { index: 0, sentences: {}, view: 'write', ...s.english, open } }));
+
   function clearSession() {
     setSession(EMPTY);
     setRefused(false);
@@ -86,7 +95,7 @@ export default function App() {
   }
 
   const speechAvailable = status === 'ready';
-  const { question, explanation, board } = session;
+  const { question, explanation, board, english } = session;
 
   return (
     <main>
@@ -149,8 +158,22 @@ export default function App() {
                   </div>
                 )}
               </>
+            ) : english?.open && board.cards.length ? (
+              <English
+                cards={board.cards}
+                english={english}
+                setEnglish={setEnglish}
+                onBack={() => showEnglish(false)}
+                speechAvailable={speechAvailable}
+              />
             ) : (
-              <Cards question={question} board={board} setBoard={setBoard} speechAvailable={speechAvailable} />
+              <Cards
+                question={question}
+                board={board}
+                setBoard={setBoard}
+                onEnglish={() => showEnglish(true)}
+                speechAvailable={speechAvailable}
+              />
             )}
           </>
         )}
@@ -158,8 +181,8 @@ export default function App() {
 
       <footer>
         <p>
-          Aapki recording aur text Sarvam AI (ek external service) ko bheje jaate hain: text banane aur guiding sawaal
-          poochne ke liye. App audio ko disk par save nahi karta aur transcript banne ke baad use hata deta hai. Text is
+          Aapki recording aur text Sarvam AI (ek external service) ko bheje jaate hain: text banane, madad dene aur
+          padh kar sunane ke liye. App audio ko disk par save nahi karta aur transcript banne ke baad use hata deta hai. Text is
           browser mein rehta hai.
         </p>
         <button type="button" onClick={clearSession}>Clear Session</button>

@@ -1,10 +1,10 @@
-// Sarvam chat completion that must answer with one JSON object.
-// Docs: https://docs.sarvam.ai/api-reference/chat/chat-completions
+// Sarvam-hosted chat completion that must answer with one JSON object.
+// Docs: https://docs.sarvam.ai/api-reference/chat/chat-completions-v2
 import { errorForResponse, SpeechError } from './sarvam.js';
 
-const CHAT_URL = 'https://api.sarvam.ai/v1/chat/completions';
-export const CHAT_MODEL = 'sarvam-105b';
-const TIMEOUT_MS = 45_000;
+const CHAT_URL = 'https://api.sarvam.ai/v2/chat/completions';
+export const CHAT_MODEL = 'gemma4';
+const TIMEOUT_MS = 30_000;
 
 export function parseJsonObject(content) {
   const match = String(content ?? '').match(/\{[\s\S]*\}/);
@@ -16,8 +16,8 @@ export function parseJsonObject(content) {
   }
 }
 
-/** reasoning: null (fast) or 'low' (slower, more careful). */
-export async function askJson({ system, user, apiKey, reasoning = null, fetchImpl = fetch }) {
+/** temperature 0 for judgements; a little higher when a hint should vary. */
+export async function askJson({ system, user, apiKey, temperature = 0, fetchImpl = fetch }) {
   let response;
   try {
     response = await fetchImpl(CHAT_URL, {
@@ -25,10 +25,9 @@ export async function askJson({ system, user, apiKey, reasoning = null, fetchImp
       headers: { 'api-subscription-key': apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: CHAT_MODEL,
-        reasoning_effort: reasoning,
-        temperature: reasoning ? 0 : 0.2,
-        // Reasoning tokens count towards this limit.
-        max_tokens: reasoning ? 3500 : 400,
+        // gemma4 does not reason unless reasoning_effort is set.
+        temperature,
+        max_tokens: 400,
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },

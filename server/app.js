@@ -7,6 +7,8 @@ import { SpeechError, transcribeChunk } from './sarvam.js';
 import { loadQuestions, publicQuestion } from './questions.js';
 import { splitIntoCards } from './cards.js';
 import { checkBankAnswer, checkOwnAnswer } from './gaps.js';
+import { compareMeaning, grammarHint, wordHelp } from './english.js';
+import { speak, TTS_MAX_CHARS } from './tts.js';
 
 const MAX_TEXT = 4000;
 const isText = (value, max = MAX_TEXT) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -141,6 +143,50 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
       return res.status(500).json({ error: { code: 'server_error', message: 'Kuch gadbad ho gayi. Retry karein.' } });
     }
   });
+
+  // The English stage: each route validates its input, needs a key, and returns only checked output.
+  function aiRoute(path, isValid, handle) {
+    app.post(path, json, async (req, res) => {
+      try {
+        if (!isValid(req.body ?? {})) throw new SpeechError('bad_request', 400, 'Input missing hai ya bahut lamba hai.');
+        if (!apiKey) throw new SpeechError('no_api_key', 503, 'Is feature ke liye SARVAM_API_KEY set karna zaroori hai.');
+        await handle(req.body, res);
+      } catch (error) {
+        if (error instanceof SpeechError) {
+          return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+        }
+        console.error(`${path} failed: ${error.message}`);
+        return res.status(500).json({ error: { code: 'server_error', message: 'Kuch gadbad ho gayi. Retry karein.' } });
+      }
+      return undefined;
+    });
+  }
+
+  aiRoute(
+    '/api/word',
+    ({ phrase }) => isText(phrase, 60) && phrase.trim().split(/\s+/).length <= 4,
+    async ({ phrase }, res) => res.json({ word: await wordHelp({ phrase, apiKey, fetchImpl }) }),
+  );
+
+  aiRoute(
+    '/api/grammar',
+    ({ sentence }) => isText(sentence, 600),
+    async ({ sentence }, res) => res.json(await grammarHint({ sentence, apiKey, fetchImpl })),
+  );
+
+  aiRoute(
+    '/api/compare',
+    ({ pairs }) =>
+      Array.isArray(pairs) && pairs.length > 0 && pairs.length <= 40 &&
+      pairs.every((p) => isText(p?.card, 1000) && isText(p?.sentence, 600)),
+    async ({ pairs }, res) => res.json({ differs: await compareMeaning({ pairs, apiKey, fetchImpl }) }),
+  );
+
+  aiRoute(
+    '/api/speak',
+    ({ text }) => isText(text, TTS_MAX_CHARS),
+    async ({ text }, res) => res.type('audio/wav').send(await speak({ text, apiKey, fetchImpl })),
+  );
 
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Not found' } }));
 
