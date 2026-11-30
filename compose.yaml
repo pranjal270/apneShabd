@@ -5,6 +5,11 @@ services:
       - "${APP_PORT:-8000}:3000"
     environment:
       - SARVAM_API_KEY=${SARVAM_API_KEY:-}
+      # Usage limits that protect Sarvam credits. See README.md.
+      - LIMIT_PER_MINUTE=${LIMIT_PER_MINUTE:-30}
+      - LIMIT_PER_DAY=${LIMIT_PER_DAY:-300}
+      - LIMIT_TOTAL_PER_DAY=${LIMIT_TOTAL_PER_DAY:-1500}
+      - TRUST_PROXY=${TRUST_PROXY:-0}
     volumes:
       # Edit data/questions.json and reload the page: no rebuild needed.
       - ./data:/app/data:ro

@@ -115,6 +115,14 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
         <section className="panel answer">
           <h2>{t('answerTitle')}</h2>
           {answer ? <OwnWords>{answer}</OwnWords> : <p className="empty">{t('noAnswer')}</p>}
+          {cards.length > 0 && written.length === cards.length && (
+            <>
+              <p className="stamp"><Icon name="star" />{t('allDone')}</p>
+              <div className="confetti" aria-hidden="true">
+                {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--i': i, '--d': (i * 7) % 11 }} />)}
+              </div>
+            </>
+          )}
           <div className="actions">
             {speaker.phase === 'idle' ? (
               <button type="button" className="primary" disabled={!answer || !speechAvailable} onClick={() => speaker.speak(answer)}>

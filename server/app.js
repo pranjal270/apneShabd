@@ -9,6 +9,7 @@ import { splitIntoCards } from './cards.js';
 import { checkBankAnswer, checkOwnAnswer } from './gaps.js';
 import { compareMeaning, grammarHint, wordHelp } from './english.js';
 import { speak, TTS_MAX_CHARS } from './tts.js';
+import { createLimiter } from './limits.js';
 
 const MAX_TEXT = 4000;
 const isText = (value, max = MAX_TEXT) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
@@ -30,9 +31,11 @@ const languageOf = (value) => (value === 'en' ? 'en' : 'hi');
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const NO_SPEECH = 'Awaaz sunai nahi di. Shaant jagah par mic ke paas dobara boliye.';
 
-export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
+export function createApp({ apiKey, questionsPath, staticDir, fetchImpl, limits, trustProxy = 0 }) {
   const app = express();
   app.disable('x-powered-by');
+  // Behind a reverse proxy, the visitor's address comes from X-Forwarded-For.
+  if (trustProxy) app.set('trust proxy', trustProxy);
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('Referrer-Policy', 'no-referrer');
@@ -59,7 +62,11 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
     }
   });
 
-  app.post('/api/transcribe', upload.single('audio'), async (req, res) => {
+  // Only routes that call Sarvam are limited. Without a key nothing is spent.
+  const limiter = createLimiter(limits);
+  const limit = (req, res, next) => (apiKey ? limiter(req, res, next) : next());
+
+  app.post('/api/transcribe', limit, upload.single('audio'), async (req, res) => {
     const audio = req.file?.buffer;
     try {
       const kind = Object.hasOwn(KINDS, req.body?.kind) ? KINDS[req.body.kind] : null;
@@ -121,7 +128,7 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
   });
 
   // Asks one guiding question. The response never contains key points or an answer.
-  app.post('/api/check', json, async (req, res) => {
+  app.post('/api/check', limit, json, async (req, res) => {
     const { questionId, ownQuestion, cards } = req.body ?? {};
     const asked = req.body?.asked && typeof req.body.asked === 'object' ? req.body.asked : {};
     const lang = languageOf(req.body?.lang);
@@ -152,7 +159,7 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
 
   // The English stage: each route validates its input, needs a key, and returns only checked output.
   function aiRoute(path, isValid, handle) {
-    app.post(path, json, async (req, res) => {
+    app.post(path, limit, json, async (req, res) => {
       try {
         if (!isValid(req.body ?? {})) throw new SpeechError('bad_request', 400, 'Input missing hai ya bahut lamba hai.');
         if (!apiKey) throw new SpeechError('no_api_key', 503, 'Is feature ke liye SARVAM_API_KEY set karna zaroori hai.');

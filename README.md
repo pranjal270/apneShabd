@@ -49,6 +49,10 @@ code, run `docker compose up --build`.
 |---|---|---|
 | `SARVAM_API_KEY` | empty | Sarvam AI key, used only by the server. Needed for all voice and AI features. |
 | `APP_PORT` | `8000` | Port on your computer. |
+| `LIMIT_PER_MINUTE` | `30` | Requests per minute from one IP address. |
+| `LIMIT_PER_DAY` | `300` | Requests per day from one IP address. |
+| `LIMIT_TOTAL_PER_DAY` | `1500` | Requests per day from everyone together. |
+| `TRUST_PROXY` | `0` | Set to `1` behind one reverse proxy, so visitors are counted separately. |
 
 Without a key you can still choose a question and type an explanation to get idea cards.
 The microphone works on `localhost`. Any other host needs HTTPS.
@@ -86,6 +90,19 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 - Comparison returns card numbers only. Your English answer is your confirmed sentences joined in card
   order.
 
+## Usage limits
+
+The routes that call Sarvam (speech-to-text, guiding questions, word help, grammar hints, comparison
+and read-aloud) are limited, to protect the key's credits. Over a limit the server replies `429` with
+`Retry-After`, and the screen explains it in your language.
+
+- A limit counts requests to this app, not Sarvam calls: a 90 s recording is one request but can be
+  four speech-to-text calls. Invalid requests count too.
+- Students behind one shared connection, such as a school network, share one IP address and its limit.
+- Counts are kept in memory and reset when the app restarts. A day means 24 hours from the first
+  request counted.
+- These limits are not a login. Anyone who can open the app can use it until a limit is reached.
+
 ## Audio and privacy
 
 - The browser converts each recording to 16 kHz mono WAV and sends it to this app's server, which
@@ -110,8 +127,7 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 - Silence detection is a simple volume threshold. Loud background noise is not detected as such.
 - Transcripts can be wrong, which is why each one needs confirmation. `verbatim` mode can change
   written form: in a test with synthetic speech, "don't" came back as "do not".
-- Voice has been tested with synthetic speech only; the English-language voice commands have only
-  unit tests.
+- Voice has been tested with synthetic speech only.
 - With English chosen, a Hindi word inside a spoken command may be heard as its English word (seen
   with "paani" and synthetic speech).
 - The app runs in a web browser. It is not a mobile app and has no accounts or cloud sync.

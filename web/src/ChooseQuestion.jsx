@@ -6,6 +6,7 @@ import { useT } from './i18n.jsx';
 import { Failure, Icon } from './ui.jsx';
 
 const SUBJECTS = ['Science', 'Social Science'];
+const SUBJECT_ICONS = { Science: 'flask', 'Social Science': 'globe' };
 // Entries with this board are general practice questions, shown to every board.
 const GENERAL_BOARD = 'Sample Board';
 
@@ -42,6 +43,7 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
   const choose = (q) =>
     onChosen({
       id: q.id,
+      subject: q.subject,
       text: q.question,
       verified: q.teacher_verified,
       label: `${sourceOf(q)} · Class ${q.class} · ${q.subject} · ${q.chapter}`,
@@ -91,10 +93,12 @@ export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
       <div className="subjects">
         {SUBJECTS.map((subject) => (
           <button type="button" key={subject} aria-pressed={pick.subject === subject} onClick={() => setPick({ subject })}>
+            <Icon name={SUBJECT_ICONS[subject]} />
             {t(subject)}
           </button>
         ))}
         <button type="button" onClick={() => setPick({ ownQuestion: true })}>
+          <Icon name="question" />
           {t('ownQuestion')}
           <small>{t('ownQuestionNote')}</small>
         </button>

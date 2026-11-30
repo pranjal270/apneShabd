@@ -41,7 +41,6 @@ const en = {
   offline: 'Cannot reach the server.',
   retry: 'Try again',
   clearSession: 'Start a new question',
-  privacy: 'Your recordings and text go to Sarvam AI, an external service, to be turned into text, to give hints and to be read aloud. The app does not save audio. Your work stays in this browser.',
 
   speak: 'Tap and speak',
   speakAgain: 'Record again',
@@ -127,6 +126,7 @@ const en = {
   refusalEnglish: 'The English answer is yours to make. What is this idea about, and what does that thing do?',
 
   answerTitle: 'Your answer',
+  allDone: 'You said a sentence for every idea!',
   youExplained: 'You explained',
   yourEnglish: 'Your English',
   notYet: 'Not said yet',
@@ -159,6 +159,9 @@ const en = {
     question_bank: 'The questions could not be loaded.',
     bad_request: 'That request was not understood.',
     server_error: 'Something went wrong. Try again.',
+    limit_minute: 'Too many requests at once. Wait a minute, then try again.',
+    limit_day: 'You have reached today’s practice limit. Please come back tomorrow.',
+    limit_total: 'The app has reached its limit for today. Please come back tomorrow.',
     server_unreachable: 'Cannot reach the server. Try again.',
     mic_denied: 'Microphone permission is off. Allow the microphone in your browser settings.',
     mic_missing: 'No microphone was found. Connect one and try again.',
@@ -212,7 +215,6 @@ const hi = {
   offline: 'Server se connect nahi ho paya.',
   retry: 'Dobara koshish karein',
   clearSession: 'Naya sawaal shuru karein',
-  privacy: 'Aapki recording aur text Sarvam AI (ek external service) ko bheje jaate hain: text banane, hint dene aur padh kar sunane ke liye. App audio save nahi karta. Aapka kaam isi browser mein rehta hai.',
 
   speak: 'Dabaiye aur boliye',
   speakAgain: 'Dobara record karein',
@@ -298,6 +300,7 @@ const hi = {
   refusalEnglish: 'English answer aapko hi banana hai. Is idea mein kis cheez ki baat hai, aur woh kya karti hai?',
 
   answerTitle: 'Aapka answer',
+  allDone: 'Aapne har idea ke liye sentence bana liya!',
   youExplained: 'Aapne samjhaya',
   yourEnglish: 'Aapka English',
   notYet: 'Abhi nahi bola',
@@ -330,6 +333,9 @@ const hi = {
     question_bank: 'Sawaal load nahi ho paye.',
     bad_request: 'Request samajh nahi aayi.',
     server_error: 'Kuch gadbad ho gayi. Dobara koshish karein.',
+    limit_minute: 'Ek saath bahut requests ho gayin. Ek minute rukkar dobara koshish karein.',
+    limit_day: 'Aaj ki practice limit poori ho gayi. Kal phir aaiye.',
+    limit_total: 'App ki aaj ki limit poori ho gayi. Kal phir aaiye.',
     server_unreachable: 'Server tak connect nahi ho paya. Dobara koshish karein.',
     mic_denied: 'Mic ki permission band hai. Browser settings mein mic allow karein.',
     mic_missing: 'Koi mic nahi mila. Mic connect karke dobara koshish karein.',

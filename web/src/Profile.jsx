@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { STRINGS, useT } from './i18n.jsx';
 import { boardOptions, STATES } from './profile.js';
-import { Icon, OwnWords } from './ui.jsx';
+import { Buddy, Icon, OwnWords } from './ui.jsx';
 
 /** The typed details form, used on first visit and again to edit. */
 export function ProfileForm({ profile, lang, onLang, onSave, onCancel, onDelete }) {
@@ -92,15 +92,22 @@ export function ProfileForm({ profile, lang, onLang, onSave, onCancel, onDelete 
 
 export function Welcome(props) {
   const { t } = useT();
+  // The second sentence of the headline gets the highlighter.
+  const [first, ...rest] = t('welcomeTitle').split('. ');
   return (
     <div className="welcome">
       <section className="intro">
-        <h1>{t('welcomeTitle')}</h1>
+        <h1>
+          {first}. <mark>{rest.join('. ')}</mark>
+        </h1>
         <p>{t('welcomeBody')}</p>
         <div className="example" aria-label={t('exampleLabel')}>
           <OwnWords label={t('exampleYou')}>{t('exampleSaid')}</OwnWords>
           <OwnWords label={t('exampleThen')}>{t('exampleWritten')}</OwnWords>
-          <p>{t('exampleNote')}</p>
+          <div className="example-end">
+            <Buddy />
+            <p>{t('exampleNote')}</p>
+          </div>
         </div>
       </section>
       <ProfileForm {...props} />

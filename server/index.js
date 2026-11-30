@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
+import { limitsFromEnv } from './limits.js';
 
 const root = new URL('..', import.meta.url);
 const port = Number(process.env.PORT) || 3000;
@@ -9,6 +10,8 @@ const app = createApp({
   apiKey,
   questionsPath: fileURLToPath(new URL('data/questions.json', root)),
   staticDir: fileURLToPath(new URL('dist', root)),
+  limits: limitsFromEnv(process.env),
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
 });
 
 const server = app.listen(port, '0.0.0.0', (error) => {

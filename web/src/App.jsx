@@ -8,9 +8,10 @@ import { LangContext, STRINGS, useT } from './i18n.jsx';
 import { loadProfile, saveProfile } from './profile.js';
 import { postJson } from './api.js';
 import { asksForAnswer } from './commands.js';
-import { Failure, Icon } from './ui.jsx';
+import { Buddy, Failure, Icon } from './ui.jsx';
 
 const STORE_KEY = 'apne-shabd-session-v3';
+const SUBJECT_CLASS = { Science: 'subject-science', 'Social Science': 'subject-social' };
 // board: null until her explanation is confirmed. english: null until she starts the English answer.
 const EMPTY = { question: null, explanation: null, board: null, english: null };
 
@@ -118,8 +119,11 @@ function Header({ profile, onLang, onProfile, editing }) {
   return (
     <header className="topbar">
       <div className="brand">
-        <span className="wordmark">Apne Shabd</span>
-        <span className="tagline">{t('tagline')}</span>
+        <span className="logo" aria-hidden="true">अ</span>
+        <div>
+          <span className="wordmark">Apne Shabd</span>
+          <span className="tagline">{t('tagline')}</span>
+        </div>
       </div>
       <div className="topbar-actions">
         <div className="segmented" role="group" aria-label={t('language')}>
@@ -208,7 +212,10 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
   return (
     <main className="workspace" hidden={hidden}>
       <aside>
-        <p className="greeting">{t('hello', { name: profile.name.split(' ')[0] })}</p>
+        <div className="greet">
+          <Buddy />
+          <p className="greeting">{t('hello', { name: profile.name.split(' ')[0] })}</p>
+        </div>
         <p className="who">Class {profile.classNumber} · {profile.board}</p>
         <ol className="steps">
           {STRINGS.en.steps.map((_, i) => (
@@ -241,7 +248,7 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
           />
         ) : (
           <>
-            <section className="question-banner">
+            <section className={`question-banner ${SUBJECT_CLASS[question.subject] ?? ''}`}>
               <p>
                 {question.id ? question.label : t('ownLabel')}
                 {question.id && !question.verified && <span className="badge">{t('unverified')}</span>}
@@ -284,8 +291,6 @@ function Workspace({ hidden, profile, session, setSession, onClear }) {
             )}
           </>
         )}
-
-        <footer>{t('privacy')}</footer>
       </div>
     </main>
   );

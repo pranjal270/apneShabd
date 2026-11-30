@@ -6,6 +6,9 @@ import { applyCardCommand, parseCardCommand, parseYesNo } from './commands.js';
 import { useT } from './i18n.jsx';
 import { Failure, Icon } from './ui.jsx';
 
+// A note keeps its colour when it moves.
+const toneOf = (id) => parseInt(id.slice(0, 2), 16) % 4;
+
 export const newCards = (pieces) => pieces.map((piece) => ({ id: crypto.randomUUID(), text: piece.text }));
 
 /** board: { cards, history, asked, gap, result } */
@@ -114,7 +117,7 @@ export default function Cards({ question, board, setBoard, onEnglish, speechAvai
 
         <ol className="ideas">
           {cards.map((card, i) => (
-            <li key={card.id} className={pendingRemove === i + 1 ? 'marked' : ''}>
+            <li key={card.id} className={`tone-${toneOf(card.id)} ${pendingRemove === i + 1 ? 'marked' : ''}`}>
               <span className="number" aria-label={t('ideaN', { n: i + 1 })}>{i + 1}</span>
               <p>{card.text}</p>
               <span className="tools">
