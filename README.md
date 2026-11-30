@@ -57,6 +57,8 @@ mode for the English sentence.
   transcripts joined. A word can be affected if there is no pause near a cut.
 - Silence detection is a simple volume threshold. Loud background noise is not detected as such.
 - Transcripts can be wrong, which is why each one needs confirmation.
+- `verbatim` mode can still change the written form: in a test with synthetic speech, "don't" came
+  back as "do not".
 
 ## Question bank
 
