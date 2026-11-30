@@ -1,11 +1,15 @@
 import { useCallback, useState } from 'react';
 import { useRecorder } from './useRecorder.js';
+import { useT } from './i18n.jsx';
+import { Failure, MicButton } from './ui.jsx';
 
 /**
  * A short spoken choice. onCommand(text) returns true if it was understood.
  * Tap controls (children) appear after two failed attempts, or when voice is unavailable.
+ * alwaysTap keeps them visible, for choices where tapping is just as natural.
  */
-export default function VoiceCommand({ label, hint, speechAvailable, onCommand, children }) {
+export default function VoiceCommand({ label, hint, speechAvailable, onCommand, alwaysTap, children }) {
+  const { t } = useT();
   const [heard, setHeard] = useState(null);
   const [misses, setMisses] = useState(0);
   const onTranscript = useCallback(
@@ -17,41 +21,34 @@ export default function VoiceCommand({ label, hint, speechAvailable, onCommand, 
     [onCommand],
   );
   const recorder = useRecorder({ kind: 'command', maxSec: 10, onTranscript });
-  const { phase } = recorder;
-  const offerTap = !speechAvailable || recorder.failures + misses >= 2;
+  const offerTap = alwaysTap || !speechAvailable || recorder.failures + misses >= 2;
 
   return (
     <div className="command">
-      <p className="hint">{hint}</p>
-      {phase === 'recording' ? (
-        <button type="button" className="record stop" onClick={recorder.stop}>■ Rokiye ({recorder.seconds}s)</button>
-      ) : (
-        <button
-          type="button"
-          className="record small"
-          disabled={!speechAvailable || phase !== 'idle'}
-          onClick={() => {
-            setHeard(null);
-            recorder.start();
-          }}
-        >
-          {phase === 'processing' ? 'Sun rahe hain…' : phase === 'starting' ? 'Mic khul raha hai…' : `🎤 ${label}`}
-        </button>
-      )}
+      <MicButton
+        compact
+        recorder={recorder}
+        maxSec={10}
+        label={label}
+        disabled={!speechAvailable}
+        onStart={() => {
+          setHeard(null);
+          recorder.start();
+        }}
+      />
+      {hint && <p className="note">{hint}</p>}
       <div aria-live="polite">
         {heard && (
-          <p className={heard.understood ? 'label' : 'error'}>
-            Suna: “{heard.text}”{heard.understood ? '' : ' — samajh nahi aaya, dobara boliye.'}
+          <p className={heard.understood ? 'heard' : 'heard missed'}>
+            {t('heard', { text: heard.text })}
+            {!heard.understood && <span> {t('notUnderstood')}</span>}
           </p>
         )}
         {recorder.error && (
-          <div className="error">
-            <p>{recorder.error}</p>
-            {recorder.canRetry && phase === 'idle' && <button type="button" onClick={recorder.retry}>Retry</button>}
-          </div>
+          <Failure code={recorder.error} onRetry={recorder.canRetry && recorder.phase === 'idle' ? recorder.retry : null} />
         )}
       </div>
-      {offerTap && children && <div className="row tap">{children}</div>}
+      {offerTap && children && <div className="tap">{children}</div>}
     </div>
   );
 }

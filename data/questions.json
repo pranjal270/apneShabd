@@ -11,7 +11,142 @@
       "Water forms a thin layer between the foot and the floor.",
       "This layer reduces friction, so the foot slides more easily."
     ],
-    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-8-microbes",
+    "board": "Sample Board",
+    "class": 8,
+    "subject": "Science",
+    "chapter": "Microorganisms",
+    "question": "Why does milk turn into curd when a little curd is added to it?",
+    "key_points": [
+      "Curd contains bacteria called Lactobacillus.",
+      "The bacteria multiply in warm milk.",
+      "They change lactose, the sugar in milk, into lactic acid, which thickens the milk."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-8-sound",
+    "board": "Sample Board",
+    "class": 8,
+    "subject": "Science",
+    "chapter": "Sound",
+    "question": "Why can we not hear sound in empty space?",
+    "key_points": [
+      "Sound is produced by vibrating objects.",
+      "Sound needs a medium such as air, water or a solid to travel.",
+      "Empty space has no medium to carry the vibrations."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-8-resources",
+    "board": "Sample Board",
+    "class": 8,
+    "subject": "Social Science",
+    "chapter": "Resources",
+    "question": "Why should we conserve natural resources?",
+    "key_points": [
+      "Many natural resources are limited and some cannot be renewed quickly.",
+      "Using them faster than they are replaced will exhaust them.",
+      "Future generations also need these resources."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-8-judiciary",
+    "board": "Sample Board",
+    "class": 8,
+    "subject": "Social Science",
+    "chapter": "The Judiciary",
+    "question": "Why is it important for courts to be independent?",
+    "key_points": [
+      "Judges must decide cases fairly according to law.",
+      "The government and powerful people should not be able to influence decisions.",
+      "Independent courts protect the rights of citizens."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-9-inertia",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Science",
+    "chapter": "Laws of Motion",
+    "question": "Why do passengers fall forward when a moving bus stops suddenly?",
+    "key_points": [
+      "A moving body tends to keep moving; this is called inertia.",
+      "The lower part of the body stops with the bus.",
+      "The upper part continues to move forward."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-9-evaporation",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Science",
+    "chapter": "Matter",
+    "question": "Why does water kept in an earthen pot stay cool in summer?",
+    "key_points": [
+      "The pot has tiny pores through which water seeps to the outer surface.",
+      "This water evaporates from the surface.",
+      "Evaporation takes heat from the pot and the water inside, so it cools."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-9-cell",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Science",
+    "chapter": "The Cell",
+    "question": "Why is the mitochondrion called the powerhouse of the cell?",
+    "key_points": [
+      "Mitochondria carry out respiration, breaking down food to release energy.",
+      "The energy is stored as ATP.",
+      "The cell uses ATP for its activities."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-9-elections",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Social Science",
+    "chapter": "Electoral Politics",
+    "question": "Why are elections important in a democracy?",
+    "key_points": [
+      "Elections let citizens choose their representatives.",
+      "Citizens can replace representatives they are unhappy with.",
+      "Candidates and parties compete, which pushes them to serve voters."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-9-monsoon",
+    "board": "Sample Board",
+    "class": 9,
+    "subject": "Social Science",
+    "chapter": "Climate",
+    "question": "Why is the monsoon important for India?",
+    "key_points": [
+      "The monsoon brings most of India's yearly rainfall.",
+      "Farming depends heavily on this rain.",
+      "It refills rivers, reservoirs and groundwater."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
     "teacher_verified": false
   },
   {
@@ -27,22 +162,67 @@
       "Chlorophyll absorbs sunlight, which provides the energy.",
       "Glucose is made and oxygen is released."
     ],
-    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
     "teacher_verified": false
   },
   {
-    "id": "sample-sst-9-elections",
+    "id": "sample-sci-10-rainbow",
     "board": "Sample Board",
-    "class": 9,
-    "subject": "Social Science",
-    "chapter": "Electoral Politics",
-    "question": "Why are elections important in a democracy?",
+    "class": 10,
+    "subject": "Science",
+    "chapter": "Light",
+    "question": "How is a rainbow formed?",
     "key_points": [
-      "Elections let citizens choose their representatives.",
-      "Citizens can replace representatives they are unhappy with.",
-      "Candidates and parties compete, which pushes them to serve voters."
+      "Sunlight enters raindrops and is refracted.",
+      "Different colours bend by different amounts, which is called dispersion.",
+      "The light is reflected inside the drop and refracted again as it leaves."
     ],
-    "source": "Sample entry written for this prototype. Not taken from a textbook.",
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sci-10-rusting",
+    "board": "Sample Board",
+    "class": 10,
+    "subject": "Science",
+    "chapter": "Metals",
+    "question": "Why does iron rust, and how can rusting be prevented?",
+    "key_points": [
+      "Iron reacts with oxygen and moisture to form rust.",
+      "Painting, oiling or greasing keeps air and water away from the iron.",
+      "Galvanising coats iron with zinc to protect it."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-10-power",
+    "board": "Sample Board",
+    "class": 10,
+    "subject": "Social Science",
+    "chapter": "Power Sharing",
+    "question": "Why is power sharing desirable in a democracy?",
+    "key_points": [
+      "It reduces conflict between social groups.",
+      "It gives those affected by decisions a say in making them.",
+      "It prevents one group or organ from having all the power."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
+    "teacher_verified": false
+  },
+  {
+    "id": "sample-sst-10-water",
+    "board": "Sample Board",
+    "class": 10,
+    "subject": "Social Science",
+    "chapter": "Water Resources",
+    "question": "Why is rainwater harvesting useful?",
+    "key_points": [
+      "Rainwater is collected and stored instead of running off.",
+      "It recharges groundwater.",
+      "The stored water can be used when water is scarce."
+    ],
+    "source": "Original practice question written for this prototype. Not taken from a textbook or board paper.",
     "teacher_verified": false
   }
 ]

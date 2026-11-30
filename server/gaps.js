@@ -3,8 +3,15 @@ import { askJson } from './llm.js';
 import { SpeechError } from './sarvam.js';
 
 export const MAX_ASKS = 2;
-export const FALLBACK_QUESTION =
-  'Is sawaal ka ek hissa shayad abhi baaki hai. Aapke hisaab se aisa kyun ya kaise hota hai? Thoda aur boliye.';
+export const FALLBACK_QUESTION = {
+  hi: 'Is sawaal ka ek hissa shayad abhi baaki hai. Aapke hisaab se aisa kyun ya kaise hota hai?',
+  en: 'One part of this question may still be missing. Why or how do you think this happens?',
+};
+const QUESTION_LANGUAGE = { hi: 'simple Hinglish (Latin script)', en: 'simple English' };
+const OWN_QUESTION = {
+  hi: (n, words) => `Idea ${n} mein aapne kaha: “${words}” Isse aapka kya matlab hai? Thoda aur samjhaiye.`,
+  en: (n, words) => `In idea ${n} you said: “${words}” What do you mean by this? Can you explain a little more?`,
+};
 
 const STOPWORDS = new Set(
   ('about also because been being between does each from have into more most make makes made much other over same some ' +
@@ -44,7 +51,7 @@ export function coveredPoints(judged, cardCount) {
   );
 }
 
-export async function checkBankAnswer({ question, cards, asked, apiKey, fetchImpl }) {
+export async function checkBankAnswer({ question, cards, asked, lang = 'hi', apiKey, fetchImpl }) {
   const student = numbered(cards);
   const judged = await askJson({
     apiKey,
@@ -78,7 +85,7 @@ ${student}`,
       fetchImpl,
       temperature: 0.4,
       system:
-        'You are a patient teacher. Write ONE short guiding question in simple Hinglish (Latin script) that makes the ' +
+        `You are a patient teacher. Write ONE short guiding question in ${QUESTION_LANGUAGE[lang]} that makes the ` +
         'student think towards the hidden point. NEVER state the point, any part of the answer, or its key terms in any ' +
         'language. Do not give examples that contain the answer. Ask only, and end with "?". ' +
         `Never use these words or their translations: ${hiddenWords(question.key_points, knownText).join(', ') || 'none'}. ` +
@@ -91,19 +98,19 @@ ${student}`,
       return { next: { key: `p${target}`, question: reply.question.trim() }, teacher };
     }
   }
-  return { next: { key: `p${target}`, question: FALLBACK_QUESTION }, teacher };
+  return { next: { key: `p${target}`, question: FALLBACK_QUESTION[lang] }, teacher };
 }
 
 /**
  * Her own question has no verified key points, so the app only asks about unclear parts.
  * The model picks a card; the wording is fixed here and quotes only her words.
  */
-export async function checkOwnAnswer({ question, cards, asked, apiKey, fetchImpl }) {
+export async function checkOwnAnswer({ question, cards, asked, lang = 'hi', apiKey, fetchImpl }) {
   const judged = await askJson({
     apiKey,
     fetchImpl,
     system:
-      'A student explained something in Hinglish, split into numbered cards. Do not judge whether it is factually ' +
+      'A student explained something in Hinglish or English, split into numbered cards. Do not judge whether it is factually ' +
       'correct. List only cards whose meaning is unclear, incomplete or hard to follow. Use an empty list if all are ' +
       `clear. ${DATA_RULE} Format: {"unclear":[card numbers]}`,
     user: `QUESTION: ${question}\nCARDS:\n${numbered(cards)}`,
@@ -117,7 +124,7 @@ export async function checkOwnAnswer({ question, cards, asked, apiKey, fetchImpl
   const teacher = unclear.some((n) => (asked[keyFor(n)] ?? 0) >= MAX_ASKS);
   if (!target) return { next: null, teacher };
   return {
-    next: { key: keyFor(target), question: `Card ${target} mein aapne kaha: “${cards[target - 1]}” — isse aapka kya matlab hai? Thoda aur samjhaiye.` },
+    next: { key: keyFor(target), question: OWN_QUESTION[lang](target, cards[target - 1]) },
     teacher,
   };
 }

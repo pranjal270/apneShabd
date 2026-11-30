@@ -135,10 +135,30 @@ test('API and network failures return errors, never a transcript', async () => {
   }
 });
 
+test('her language decides how speech is transcribed; sentences stay English', async () => {
+  const sarvam = fakeSarvam([{ body: { transcript: 'x y' } }]);
+  await withServer({ fetchImpl: sarvam.fetchImpl }, async (base) => {
+    for (const [kind, lang] of [['explanation', 'en'], ['command', 'hi'], ['sentence', 'hi']]) {
+      const form = new FormData();
+      form.append('kind', kind);
+      form.append('lang', lang);
+      form.append('audio', new Blob([encodeWav(tone(2), RATE)]), 'speech.wav');
+      await fetch(`${base}/api/transcribe`, { method: 'POST', body: form });
+    }
+  });
+  const sent = sarvam.calls.map((c) => `${c.options.body.get('mode')} ${c.options.body.get('language_code')}`);
+  assert.deepEqual(sent, ['verbatim en-IN', 'translit hi-IN', 'verbatim en-IN']);
+});
+
 test('question list never exposes key points', async () => {
   await withServer({}, async (base) => {
     const { questions } = await (await fetch(`${base}/api/questions`)).json();
-    assert.equal(questions.length, 3);
+    // Every class and subject has at least one practice question.
+    for (const grade of [8, 9, 10]) {
+      for (const subject of ['Science', 'Social Science']) {
+        assert.ok(questions.some((q) => q.class === grade && q.subject === subject), `${grade} ${subject}`);
+      }
+    }
     for (const q of questions) {
       assert.equal(q.key_points, undefined);
       assert.equal(q.source, undefined);

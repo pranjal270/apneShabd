@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../server/app.js';
 import { GRAMMAR_HINTS, NO_MISTAKE } from '../server/english.js';
-import { asksForAnswer, parseCardCommand, parseEnglishCommand } from '../web/src/commands.js';
+import { asksForAnswer, parseCardCommand, parseEnglishCommand, parseYesNo } from '../web/src/commands.js';
 
 const questionsPath = fileURLToPath(new URL('../data/questions.json', import.meta.url));
 
@@ -51,13 +51,13 @@ test('grammar help is fixed wording; a corrected sentence cannot get through', a
   const sentence = 'water make floor slippery';
   const model = '{"type":"verb_agreement","near":"water make","corrected":"Water makes the floor slippery."}';
   const { body } = await post('/api/grammar', { sentence }, model);
-  assert.deepEqual(body, { found: true, near: 'water make', hint: GRAMMAR_HINTS.verb_agreement });
+  assert.deepEqual(body, { found: true, near: 'water make', hint: GRAMMAR_HINTS.hi.verb_agreement });
 
   const invented = await post('/api/grammar', { sentence }, '{"type":"article","near":"makes the floor"}');
   assert.equal(invented.body.near, null);
   const whole = await post('/api/grammar', { sentence }, `{"type":"article","near":"${sentence}"}`);
   assert.equal(whole.body.near, null);
-  assert.equal((await post('/api/grammar', { sentence }, '{"type":"none"}')).body.hint, NO_MISTAKE);
+  assert.equal((await post('/api/grammar', { sentence }, '{"type":"none"}')).body.hint, NO_MISTAKE.hi);
   const other = await post('/api/grammar', { sentence }, '{"type":"Water makes the floor slippery."}');
   assert.equal(other.body.error.code, 'ai_bad_response');
 });
@@ -80,6 +80,24 @@ test('English routes explain a missing key', async () => {
   for (const [path, data] of [['/api/word', { phrase: 'paani' }], ['/api/speak', { text: 'hi' }]]) {
     assert.equal((await post(path, data, '', '')).body.error.code, 'no_api_key');
   }
+});
+
+test('English-language commands', () => {
+  assert.deepEqual(parseCardCommand('Move card 3 to the top.', 4), { type: 'move', from: 3, to: 1 });
+  assert.deepEqual(parseCardCommand('Move card one to the bottom', 4), { type: 'move', from: 1, to: 4 });
+  assert.deepEqual(parseCardCommand('Move card 4 before card 2', 4), { type: 'move', from: 4, to: 2 });
+  assert.deepEqual(parseCardCommand('Remove card two.', 4), { type: 'remove', card: 2 });
+  assert.deepEqual(parseCardCommand('Ask me.', 4), { type: 'check' });
+  assert.deepEqual(parseCardCommand('English', 4), { type: 'english' });
+  assert.deepEqual(parseEnglishCommand('What is the word for paani?'), { type: 'word', phrase: 'paani' });
+  assert.deepEqual(parseEnglishCommand('Listen.'), { type: 'speak' });
+  assert.deepEqual(parseEnglishCommand('Back to ideas'), { type: 'cards' });
+  for (const text of ['write the answer', 'translate it', 'make a sentence for me']) {
+    assert.deepEqual(parseEnglishCommand(text), { type: 'refuse' }, text);
+  }
+  assert.equal(parseYesNo('Yes, that is right.'), true);
+  assert.equal(parseYesNo('No, record again.'), false);
+  assert.equal(parseYesNo('That is not right.'), false);
 });
 
 test('spoken commands in the English stage', () => {

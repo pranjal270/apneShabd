@@ -2,12 +2,15 @@ import { useCallback, useState } from 'react';
 import { useRecorder } from './useRecorder.js';
 import VoiceCommand from './VoiceCommand.jsx';
 import { parseYesNo } from './commands.js';
+import { useT } from './i18n.jsx';
+import { Failure, MicButton, OwnWords } from './ui.jsx';
 
 /**
- * One spoken input: record, read the transcript, then say "haan" or record again.
+ * One spoken input: record, read the transcript, then say yes or record again.
  * value: { text, typed } while unconfirmed; onConfirm(value) is called once.
  */
 export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvailable, value, onChange, onConfirm }) {
+  const { t } = useT();
   const [draft, setDraft] = useState('');
   const onTranscript = useCallback((text) => onChange({ text, typed: false }), [onChange]);
   const recorder = useRecorder({ kind, maxSec, onTranscript });
@@ -40,45 +43,39 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
   );
 
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
+    <section className="panel" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p className="prompt">{prompt}</p>
 
-      {phase === 'recording' ? (
-        <button type="button" className="record stop" onClick={recorder.stop}>
-          ■ Rokiye ({recorder.seconds}s / {maxSec}s)
-        </button>
-      ) : (
-        <button type="button" className="record" onClick={recorder.start} disabled={!speechAvailable || phase !== 'idle'}>
-          {phase === 'processing' ? 'Likh rahe hain…' : phase === 'starting' ? 'Mic khul raha hai…' : value ? '● Dobara record karein' : '● Boliye'}
-        </button>
-      )}
+      <MicButton
+        recorder={recorder}
+        maxSec={maxSec}
+        label={t(value ? 'speakAgain' : 'speak')}
+        disabled={!speechAvailable}
+      />
 
       <div aria-live="polite">
         {recorder.error && (
-          <div className="error">
-            <p>{recorder.error}</p>
-            {recorder.canRetry && phase === 'idle' && <button type="button" onClick={recorder.retry}>Retry</button>}
-          </div>
+          <Failure code={recorder.error} onRetry={recorder.canRetry && phase === 'idle' ? recorder.retry : null} />
         )}
       </div>
 
       {value && phase === 'idle' && (
-        <div className="transcript">
-          <p className="label">{value.typed ? 'Aapne likha' : 'Aapne kaha'}</p>
-          <blockquote>{value.text}</blockquote>
-          <VoiceCommand label="Haan ya nahi boliye" hint="Sahi hai? “Haan” ya “nahi” boliye." speechAvailable={speechAvailable} onCommand={onAnswer}>
-            <button type="button" className="primary" onClick={() => onConfirm(value)}>Haan, sahi hai</button>
-            <button type="button" onClick={reject}>Nahi, hatayein</button>
+        <div className="confirm">
+          <OwnWords label={t(value.typed ? 'youTyped' : 'youSaid')}>{value.text}</OwnWords>
+          <p className="prompt">{t('isRight')}</p>
+          <VoiceCommand label={t('sayYesNo')} speechAvailable={speechAvailable} onCommand={onAnswer} alwaysTap>
+            <button type="button" className="primary" onClick={() => onConfirm(value)}>{t('yesRight')}</button>
+            <button type="button" onClick={reject}>{t('noRemove')}</button>
           </VoiceCommand>
         </div>
       )}
 
       {offerTyping && (
         <form className="typing" onSubmit={saveTyped}>
-          <label htmlFor={`${id}-typed`}>Ya yahan type karein</label>
+          <label htmlFor={`${id}-typed`}>{t('typeInstead')}</label>
           <textarea id={`${id}-typed`} rows="3" value={draft} onChange={(event) => setDraft(event.target.value)} />
-          <button type="submit" disabled={!draft.trim()}>Dikhayein</button>
+          <button type="submit" disabled={!draft.trim()}>{t('showTyped')}</button>
         </form>
       )}
     </section>

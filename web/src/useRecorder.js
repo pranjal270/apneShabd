@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toWav } from './audio.js';
+import { useT } from './i18n.jsx';
 
 // Only one recorder may use the microphone at a time.
 let activeRecorder = null;
@@ -10,17 +11,14 @@ export const setAppSpeaking = (value) => {
 };
 export const isRecording = () => Boolean(activeRecorder);
 
-const MIC_MESSAGES = {
-  NotAllowedError: 'Mic ki permission nahi mili. Browser settings mein mic allow karein.',
-  NotFoundError: 'Koi mic nahi mila. Mic connect karke dobara try karein.',
-  NotReadableError: 'Mic kisi aur app mein busy hai.',
-};
+const MIC_ERRORS = { NotAllowedError: 'mic_denied', NotFoundError: 'mic_missing', NotReadableError: 'mic_busy' };
 
 /**
  * Records, converts and transcribes one answer.
- * phase: idle | starting | recording | processing
+ * phase: idle | starting | recording | processing; error is a code from i18n.
  */
 export function useRecorder({ kind, maxSec, onTranscript }) {
+  const { lang } = useT();
   const [phase, setPhase] = useState('idle');
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState(null);
@@ -59,8 +57,8 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
 
   useEffect(() => reset, [reset]);
 
-  const fail = useCallback((message, { retry = false } = {}) => {
-    setError(message);
+  const fail = useCallback((code, { retry = false } = {}) => {
+    setError(code);
     setFailures((count) => count + 1);
     setCanRetry(retry);
     setPhase('idle');
@@ -76,6 +74,7 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
 
     const form = new FormData();
     form.append('kind', kind);
+    form.append('lang', lang);
     form.append('audio', audio, 'speech.wav');
     requestRef.current = new AbortController();
     let response;
@@ -84,7 +83,7 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
       response = await fetch('/api/transcribe', { method: 'POST', body: form, signal: requestRef.current.signal });
       body = await response.json();
     } catch {
-      if (mine === generation.current) fail('Server tak connect nahi ho paya. Retry karein.', { retry: true });
+      if (mine === generation.current) fail('server_unreachable', { retry: true });
       return;
     }
     if (mine !== generation.current) return;
@@ -93,14 +92,14 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
       // These recordings can never succeed, so drop them and record afresh.
       const unusable = ['no_speech', 'bad_audio', 'too_long', 'too_large', 'speech_rejected'].includes(code);
       if (unusable) pendingAudio.current = null;
-      fail(body.error?.message ?? 'Kuch gadbad ho gayi.', { retry: !unusable });
+      fail(code ?? 'server_error', { retry: !unusable });
       return;
     }
     pendingAudio.current = null;
     setFailures(0);
     setPhase('idle');
     onTranscript(body.transcript);
-  }, [kind, fail, onTranscript]);
+  }, [kind, lang, fail, onTranscript]);
 
   const stop = useCallback(() => {
     clearInterval(timer.current);
@@ -109,15 +108,15 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
 
   const start = useCallback(async () => {
     if (appSpeaking) {
-      setError('App abhi bol raha hai. Awaaz khatam hone dein ya “Rokiye” dabayein.');
+      setError('app_speaking');
       return;
     }
     if (activeRecorder) {
-      setError('Pehle doosri recording rokiye.');
+      setError('other_recording');
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      fail('Is browser mein recording nahi chalti. localhost ya HTTPS par naya browser use karein.');
+      fail('mic_unsupported');
       return;
     }
     activeRecorder = release;
@@ -140,7 +139,7 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
     } catch (micError) {
       stream?.getTracks().forEach((track) => track.stop());
       release();
-      fail(MIC_MESSAGES[micError.name] ?? 'Mic start nahi ho paya.');
+      fail(MIC_ERRORS[micError.name] ?? 'mic_failed');
       return;
     }
 
@@ -157,7 +156,7 @@ export function useRecorder({ kind, maxSec, onTranscript }) {
         if (mine !== generation.current) return;
         pendingAudio.current = wav;
       } catch {
-        if (mine === generation.current) fail('Recording save nahi hui. Dobara boliye.');
+        if (mine === generation.current) fail('save_failed');
         return;
       }
       await send();

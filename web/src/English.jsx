@@ -4,14 +4,14 @@ import VoiceStep from './VoiceStep.jsx';
 import { useSpeaker } from './useSpeaker.js';
 import { postJson } from './api.js';
 import { parseEnglishCommand } from './commands.js';
-
-const REFUSAL =
-  'English answer aapko hi banana hai. Is card mein sabse pehle kis cheez ki baat hai, aur woh kya karti hai?';
+import { useT } from './i18n.jsx';
+import { Failure, Icon, OwnWords } from './ui.jsx';
 
 /** english: { index, sentences: { cardId: { text, typed } }, view: 'write' | 'compare' } */
 export default function English({ cards, english, setEnglish, onBack, speechAvailable }) {
+  const { lang, t } = useT();
   const [pending, setPending] = useState(null);
-  const [help, setHelp] = useState(null); // { text } | { error, retry }
+  const [help, setHelp] = useState(null); // { key | text } | { code, retry }
   const [busy, setBusy] = useState(false);
   const [differs, setDiffers] = useState(null);
   const speaker = useSpeaker();
@@ -46,44 +46,41 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
     setBusy(true);
     setHelp(null);
     try {
-      setHelp({ text: await request() });
+      setHelp(await request());
     } catch (failure) {
-      setHelp({ error: failure.message, retry: () => ask(request) });
+      setHelp({ code: failure.code, retry: () => ask(request) });
     } finally {
       setBusy(false);
     }
   }
 
   const wordHelp = (phrase) =>
-    ask(async () => `“${phrase}” → ${(await postJson('/api/word', { phrase })).word}`);
+    ask(async () => ({ word: (await postJson('/api/word', { phrase })).word, phrase }));
 
   function grammarHelp() {
     const sentence = (pending ?? saved)?.text;
     if (!sentence) {
-      setHelp({ text: 'Pehle apna English sentence boliye, phir hint maangiye.' });
+      setHelp({ key: 'speakFirst' });
       return;
     }
     ask(async () => {
-      const reply = await postJson('/api/grammar', { sentence });
-      return reply.near ? `“${reply.near}” ke paas dekhiye. ${reply.hint}` : reply.hint;
+      const reply = await postJson('/api/grammar', { sentence, lang });
+      return { text: reply.near ? t('nearHint', { near: reply.near, hint: reply.hint }) : reply.hint };
     });
   }
 
   function compare() {
     ask(async () => {
-      const done = cards.filter((c) => english.sentences[c.id]);
       const reply = await postJson('/api/compare', {
-        pairs: done.map((c) => ({ card: c.text, sentence: english.sentences[c.id].text })),
+        pairs: written.map((c) => ({ card: c.text, sentence: english.sentences[c.id].text })),
       });
-      setDiffers(reply.differs.map((n) => done[n - 1].id));
-      return reply.differs.length
-        ? 'Nishaan wale cards ka matlab alag lag raha hai. Khud padh kar dekhiye. (AI ka andaza, galat ho sakta hai.)'
-        : 'AI ko matlab mein koi saaf farak nahi dikha. Yeh andaza hai, teacher se confirm karein.';
+      setDiffers(reply.differs.map((n) => written[n - 1].id));
+      return { key: reply.differs.length ? 'compareDiffers' : 'compareSame' };
     });
   }
 
   function run(command) {
-    if (command.type === 'refuse') setHelp({ text: REFUSAL });
+    if (command.type === 'refuse') setHelp({ key: 'refusalEnglish' });
     if (command.type === 'word') wordHelp(command.phrase);
     if (command.type === 'grammar') grammarHelp();
     if (command.type === 'cards') onBack();
@@ -105,91 +102,79 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
 
   const helpArea = (
     <div aria-live="polite">
-      {busy && <p className="label">Soch rahe hain…</p>}
-      {help?.text && <p className="gap">{help.text}</p>}
-      {help?.error && (
-        <div className="error">
-          <p>{help.error}</p>
-          <button type="button" onClick={help.retry}>Retry</button>
-        </div>
-      )}
+      {busy && <p className="working">{t('thinking')}</p>}
+      {help?.word && <p className="hint-box word">“{help.phrase}” <Icon name="arrow" /> <strong>{help.word}</strong></p>}
+      {(help?.key || help?.text) && <p className="hint-box">{help.key ? t(help.key) : help.text}</p>}
+      {help?.code && <Failure code={help.code} onRetry={help.retry} />}
     </div>
   );
 
   if (english.view === 'compare') {
     return (
-      <section className="card">
-        <h2>5. Milaiye aur suniye</h2>
-        <ol className="ideas">
-          {cards.map((c) => (
-            <li key={c.id} className={differs?.includes(c.id) ? 'doomed' : ''}>
-              <p className="label">Aapne Hinglish mein kaha</p>
-              <p>{c.text}</p>
-              <p className="label">Aapka English</p>
-              <p>{english.sentences[c.id]?.text ?? <em>Abhi nahi bola</em>}</p>
-            </li>
-          ))}
-        </ol>
-        <h3>Aapka answer</h3>
-        <blockquote>{answer || 'Abhi koi English sentence nahi hai.'}</blockquote>
-        <div className="row">
-          {speaker.phase === 'idle' ? (
-            <button type="button" className="primary" disabled={!answer || !speechAvailable} onClick={() => speaker.speak(answer)}>
-              🔊 Sunaiye
-            </button>
-          ) : (
-            <button type="button" onClick={speaker.stop}>{speaker.phase === 'loading' ? 'Awaaz ban rahi hai… Rokiye' : '■ Rokiye'}</button>
-          )}
-          <button type="button" disabled={!answer || busy || !speechAvailable} onClick={compare}>Matlab compare karein</button>
-        </div>
-        {speaker.error && <p className="error">{speaker.error}</p>}
-        {helpArea}
-        <VoiceCommand
-          key="compare"
-          label="Command boliye"
-          hint="“Sunao” · “Compare” · “Pichla” · “Cards”"
-          speechAvailable={speechAvailable}
-          onCommand={onCommand}
-        >
-          <button type="button" onClick={() => go({ view: 'write', index: 0 })}>Sentences badlein</button>
-          <button type="button" onClick={onBack}>Cards par wapas</button>
-        </VoiceCommand>
-      </section>
+      <>
+        <section className="panel answer">
+          <h2>{t('answerTitle')}</h2>
+          {answer ? <OwnWords>{answer}</OwnWords> : <p className="empty">{t('noAnswer')}</p>}
+          <div className="actions">
+            {speaker.phase === 'idle' ? (
+              <button type="button" className="primary" disabled={!answer || !speechAvailable} onClick={() => speaker.speak(answer)}>
+                <Icon name="sound" />{t('listen')}
+              </button>
+            ) : (
+              <button type="button" className="primary" onClick={speaker.stop}>
+                <Icon name="stop" />{speaker.phase === 'loading' ? t('preparing') : t('stop')}
+              </button>
+            )}
+            <button type="button" disabled={!answer || busy || !speechAvailable} onClick={compare}>{t('compare')}</button>
+          </div>
+          {speaker.error && <Failure code={speaker.error} />}
+          {helpArea}
+        </section>
+
+        <section className="panel">
+          <ol className="pairs">
+            {cards.map((c, i) => (
+              <li key={c.id} className={differs?.includes(c.id) ? 'marked' : ''}>
+                <span className="number">{i + 1}</span>
+                <OwnWords label={t('youExplained')}>{c.text}</OwnWords>
+                <OwnWords label={t('yourEnglish')}>{english.sentences[c.id]?.text ?? <em>{t('notYet')}</em>}</OwnWords>
+              </li>
+            ))}
+          </ol>
+          <VoiceCommand key="compare" label={t('command')} hint={t('compareHint')} speechAvailable={speechAvailable} onCommand={onCommand} />
+          <div className="actions">
+            <button type="button" onClick={() => go({ view: 'write', index: 0 })}>{t('editSentences')}</button>
+            <button type="button" className="quiet" onClick={onBack}><Icon name="back" />{t('backToCards')}</button>
+          </div>
+        </section>
+      </>
     );
   }
 
   return (
     <>
-      <section className="card">
-        <h2>4. English mein boliye: card {index + 1} / {cards.length}</h2>
-        <blockquote>{card.text}</blockquote>
-        {saved && (
-          <>
-            <p className="label">Save kiya hua sentence (jaisa suna gaya)</p>
-            <blockquote>{saved.text}</blockquote>
-          </>
-        )}
-        {helpArea}
-        <VoiceCommand
-          key="write"
-          label="Madad ya command boliye"
-          hint="“Paani ko English mein kya kehte hain” · “Grammar hint” · “Agla” · “Pichla” · “Compare” · “Cards”"
-          speechAvailable={speechAvailable}
-          onCommand={onCommand}
-        >
-          <button type="button" disabled={index === 0} onClick={() => run({ type: 'previous' })}>Pichla</button>
-          <button type="button" disabled={index === cards.length - 1} onClick={() => run({ type: 'next' })}>Agla</button>
-          <button type="button" onClick={grammarHelp}>Grammar hint</button>
-          <button type="button" onClick={() => run({ type: 'compare' })}>Compare</button>
-          <button type="button" onClick={onBack}>Cards par wapas</button>
-          <WordForm onAsk={wordHelp} />
-        </VoiceCommand>
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>{t('englishTitle')}</h2>
+            <p className="note">{t('ideaOf', { n: index + 1, total: cards.length })}</p>
+          </div>
+          <button type="button" className="quiet" onClick={onBack}><Icon name="back" />{t('backToCards')}</button>
+        </div>
+        <div className="progress" aria-hidden="true">
+          {cards.map((c, i) => (
+            <span key={c.id} className={`${english.sentences[c.id] ? 'filled' : ''} ${i === index ? 'here' : ''}`} />
+          ))}
+        </div>
+        <OwnWords label={t('youExplained')}>{card.text}</OwnWords>
+        {saved && <OwnWords label={t('saved')}>{saved.text}</OwnWords>}
       </section>
+
       <VoiceStep
         key={card.id}
         id="sentence"
-        title="Is card ke liye ek English sentence"
-        prompt="Say it in English. App aapki grammar correct nahi karta."
+        title={t('sentenceTitle')}
+        prompt={t('sentencePrompt')}
         kind="sentence"
         maxSec={30}
         speechAvailable={speechAvailable}
@@ -197,22 +182,42 @@ export default function English({ cards, english, setEnglish, onBack, speechAvai
         onChange={setPending}
         onConfirm={save}
       />
+
+      <div className="actions spread idea-nav">
+        <button type="button" disabled={index === 0} onClick={() => run({ type: 'previous' })}><Icon name="back" />{t('previous')}</button>
+        {index < cards.length - 1 ? (
+          <button type="button" onClick={() => run({ type: 'next' })}>{t('next')}<Icon name="arrow" /></button>
+        ) : (
+          <button type="button" onClick={() => run({ type: 'compare' })}>{t('compareNav')}<Icon name="arrow" /></button>
+        )}
+      </div>
+
+      <section className="panel help">
+        <h2>{t('help')}</h2>
+        {helpArea}
+        <VoiceCommand key="write" label={t('sayHelp')} hint={t('englishHint')} speechAvailable={speechAvailable} onCommand={onCommand} alwaysTap>
+          <button type="button" onClick={grammarHelp}>{t('grammar')}</button>
+          {/* Typing a word is a fallback, offered only when voice cannot work. */}
+          {!speechAvailable && <WordForm onAsk={wordHelp} />}
+        </VoiceCommand>
+      </section>
     </>
   );
 }
 
 function WordForm({ onAsk }) {
+  const { t } = useT();
   const [word, setWord] = useState('');
   return (
     <form
-      className="row"
+      className="word-form"
       onSubmit={(event) => {
         event.preventDefault();
         if (word.trim()) onAsk(word.trim());
       }}
     >
-      <input aria-label="Hinglish word" placeholder="Hinglish word" maxLength={60} value={word} onChange={(e) => setWord(e.target.value)} />
-      <button type="submit">Word poochhein</button>
+      <input aria-label={t('wordPlaceholder')} placeholder={t('wordPlaceholder')} maxLength={60} value={word} onChange={(e) => setWord(e.target.value)} />
+      <button type="submit">{t('wordButton')}</button>
     </form>
   );
 }

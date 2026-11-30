@@ -13,15 +13,19 @@ import { speak, TTS_MAX_CHARS } from './tts.js';
 const MAX_TEXT = 4000;
 const isText = (value, max = MAX_TEXT) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
-// The client says what it is recording; the server decides the speech settings.
+// The client says what it is recording and her language; the server decides the speech settings.
+const HINGLISH = { mode: 'translit', languageCode: 'hi-IN' };
+const ENGLISH = { mode: 'verbatim', languageCode: 'en-IN' };
 const KINDS = {
-  explanation: { mode: 'translit', languageCode: 'hi-IN', maxSec: 90 },
-  sentence: { mode: 'verbatim', languageCode: 'en-IN', maxSec: 30 },
+  explanation: { maxSec: 90, speech: { hi: HINGLISH, en: ENGLISH } },
+  // The answer is in English whichever language she chose.
+  sentence: { maxSec: 30, speech: { hi: ENGLISH, en: ENGLISH } },
   // Her own homework question, spoken.
-  question: { mode: 'translit', languageCode: 'hi-IN', maxSec: 30 },
+  question: { maxSec: 30, speech: { hi: HINGLISH, en: ENGLISH } },
   // Short spoken choices and commands ("haan", "card do hatao").
-  command: { mode: 'translit', languageCode: 'hi-IN', maxSec: 12, minSoundFrames: 5 },
+  command: { maxSec: 12, minSoundFrames: 5, speech: { hi: HINGLISH, en: ENGLISH } },
 };
+const languageOf = (value) => (value === 'en' ? 'en' : 'hi');
 // 90 s of 16 kHz 16-bit mono is under 3 MB.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const NO_SPEECH = 'Awaaz sunai nahi di. Shaant jagah par mic ke paas dobara boliye.';
@@ -75,13 +79,14 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
         throw new SpeechError('no_speech', 422, NO_SPEECH);
       }
 
+      const speech = kind.speech[languageOf(req.body.lang)];
       const parts = [];
       const chunks = splitAtQuietPoints(samples, sampleRate).filter((chunk) => hasSound(chunk, sampleRate, kind.minSoundFrames));
       // In order and one at a time, to stay within the account's rate limit.
       for (const chunk of chunks) {
         const wav = encodeWav(chunk, sampleRate);
         try {
-          parts.push((await transcribeChunk({ wav, ...kind, apiKey, fetchImpl })).trim());
+          parts.push((await transcribeChunk({ wav, ...speech, apiKey, fetchImpl })).trim());
         } finally {
           wav.fill(0);
         }
@@ -90,7 +95,7 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
       const transcript = parts.filter(Boolean).join(' ');
       if (!transcript) throw new SpeechError('no_speech', 422, NO_SPEECH);
 
-      res.json({ transcript, mode: kind.mode, durationSec: Math.round(durationSec * 10) / 10, chunks: chunks.length });
+      res.json({ transcript, mode: speech.mode, durationSec: Math.round(durationSec * 10) / 10, chunks: chunks.length });
     } catch (error) {
       if (error instanceof SpeechError) {
         res.status(error.status).json({ error: { code: error.code, message: error.message } });
@@ -119,6 +124,7 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
   app.post('/api/check', json, async (req, res) => {
     const { questionId, ownQuestion, cards } = req.body ?? {};
     const asked = req.body?.asked && typeof req.body.asked === 'object' ? req.body.asked : {};
+    const lang = languageOf(req.body?.lang);
     try {
       const validCards = Array.isArray(cards) && cards.length > 0 && cards.length <= 40 && cards.every((c) => isText(c, 1000));
       if (!validCards || (!isText(questionId, 200) && !isText(ownQuestion, 600))) {
@@ -130,10 +136,10 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
       if (questionId) {
         const question = (await loadQuestions(questionsPath)).find((q) => q.id === questionId);
         if (!question) throw new SpeechError('unknown_question', 404, 'Yeh sawaal ab question bank mein nahi hai.');
-        const result = await checkBankAnswer({ question, cards, asked, apiKey, fetchImpl });
+        const result = await checkBankAnswer({ question, cards, asked, lang, apiKey, fetchImpl });
         return res.json({ ...result, contentChecked: true, verified: question.teacher_verified });
       }
-      const result = await checkOwnAnswer({ question: ownQuestion, cards, asked, apiKey, fetchImpl });
+      const result = await checkOwnAnswer({ question: ownQuestion, cards, asked, lang, apiKey, fetchImpl });
       return res.json({ ...result, contentChecked: false });
     } catch (error) {
       if (error instanceof SpeechError) {
@@ -171,7 +177,7 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
   aiRoute(
     '/api/grammar',
     ({ sentence }) => isText(sentence, 600),
-    async ({ sentence }, res) => res.json(await grammarHint({ sentence, apiKey, fetchImpl })),
+    async ({ sentence, lang }, res) => res.json(await grammarHint({ sentence, lang: languageOf(lang), apiKey, fetchImpl })),
   );
 
   aiRoute(

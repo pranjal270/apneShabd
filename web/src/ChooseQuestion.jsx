@@ -2,14 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import VoiceCommand from './VoiceCommand.jsx';
 import VoiceStep from './VoiceStep.jsx';
 import { parseChoice, parseNumber } from './commands.js';
+import { useT } from './i18n.jsx';
+import { Failure, Icon } from './ui.jsx';
 
-const CLASSES = [8, 9, 10];
 const SUBJECTS = ['Science', 'Social Science'];
+// Entries with this board are general practice questions, shown to every board.
+const GENERAL_BOARD = 'Sample Board';
 
-export default function ChooseQuestion({ speechAvailable, onChosen }) {
+export default function ChooseQuestion({ profile, speechAvailable, onChosen }) {
+  const { t } = useT();
   const [questions, setQuestions] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [pick, setPick] = useState({}); // { classNumber, subject, ownQuestion }
+  const [pick, setPick] = useState({}); // { subject, ownQuestion }
   const [own, setOwn] = useState(null);
 
   const load = useCallback(async () => {
@@ -27,37 +31,47 @@ export default function ChooseQuestion({ speechAvailable, onChosen }) {
     load();
   }, [load]);
 
-  const matches = (questions ?? []).filter((q) => q.class === pick.classNumber && q.subject === pick.subject);
-  const ready = pick.classNumber && pick.subject;
+  // Questions for her own board come first, then general practice questions.
+  const matches = (questions ?? [])
+    .filter((q) => q.class === profile.classNumber && q.subject === pick.subject)
+    .filter((q) => q.board === profile.board || q.board === GENERAL_BOARD)
+    .sort((a, b) => Number(a.board === GENERAL_BOARD) - Number(b.board === GENERAL_BOARD));
+
+  const sourceOf = (q) => (q.board === GENERAL_BOARD ? t('practice') : q.board);
 
   const choose = (q) =>
-    onChosen({ id: q.id, text: q.question, verified: q.teacher_verified, label: `${q.board} · Class ${q.class} · ${q.subject} · ${q.chapter}` });
+    onChosen({
+      id: q.id,
+      text: q.question,
+      verified: q.teacher_verified,
+      label: `${sourceOf(q)} · Class ${q.class} · ${q.subject} · ${q.chapter}`,
+    });
 
-  const onFilter = useCallback((text) => {
+  const onSubject = useCallback((text) => {
     const choice = parseChoice(text);
-    if (!choice) return false;
-    setPick((current) => ({ ...current, ...choice }));
+    if (!choice?.subject && !choice?.ownQuestion) return false;
+    setPick(choice.ownQuestion ? { ownQuestion: true } : { subject: choice.subject });
     return true;
   }, []);
 
   function onNumber(text) {
-    const again = parseChoice(text);
-    if (again?.ownQuestion || again?.subject || /\bclass\b/i.test(text)) return onFilter(text);
+    if (onSubject(text)) return true;
     const number = parseNumber(text);
     if (!number || !matches[number - 1]) return false;
     choose(matches[number - 1]);
     return true;
   }
 
-  const confirmOwn = useCallback((value) => onChosen({ id: null, text: value.text, label: 'Aapka apna sawaal' }), [onChosen]);
+  const confirmOwn = useCallback((value) => onChosen({ id: null, text: value.text }), [onChosen]);
 
   if (pick.ownQuestion) {
     return (
       <>
+        <button type="button" className="link" onClick={() => setPick({})}><Icon name="back" />{t('back')}</button>
         <VoiceStep
           id="own"
-          title="Apna sawaal boliye"
-          prompt="Apna homework sawaal poora boliye."
+          title={t('ownTitle')}
+          prompt={t('ownPrompt')}
           kind="question"
           maxSec={30}
           speechAvailable={speechAvailable}
@@ -65,66 +79,50 @@ export default function ChooseQuestion({ speechAvailable, onChosen }) {
           onChange={setOwn}
           onConfirm={confirmOwn}
         />
-        <button type="button" onClick={() => setPick({})}>← Wapas</button>
       </>
     );
   }
 
   return (
-    <section className="card">
-      <h2>1. Sawaal chuniye</h2>
-      {loadFailed && (
-        <div className="error">
-          <p>Sawaal load nahi ho paye.</p>
-          <button type="button" onClick={load}>Retry</button>
-        </div>
-      )}
-      <p className="prompt">
-        Class: <strong>{pick.classNumber ?? '—'}</strong> · Subject: <strong>{pick.subject ?? '—'}</strong>
-      </p>
+    <section className="panel">
+      <h2>{t(pick.subject ? 'pickTitle' : 'pickSubject')}</h2>
+      {loadFailed && <Failure code="question_bank" onRetry={load} />}
 
-      {!ready ? (
-        <VoiceCommand
-          key="filter"
-          label="Class aur subject boliye"
-          hint="Jaise: “Class 9, Science”. Apne homework ke liye: “Apna sawaal”."
-          speechAvailable={speechAvailable}
-          onCommand={onFilter}
-        >
-          {CLASSES.map((n) => (
-            <button type="button" key={n} onClick={() => setPick((p) => ({ ...p, classNumber: n }))}>Class {n}</button>
-          ))}
-          {SUBJECTS.map((s) => (
-            <button type="button" key={s} onClick={() => setPick((p) => ({ ...p, subject: s }))}>{s}</button>
-          ))}
-          <button type="button" onClick={() => setPick({ ownQuestion: true })}>Apna sawaal</button>
-        </VoiceCommand>
+      <div className="subjects">
+        {SUBJECTS.map((subject) => (
+          <button type="button" key={subject} aria-pressed={pick.subject === subject} onClick={() => setPick({ subject })}>
+            {t(subject)}
+          </button>
+        ))}
+        <button type="button" onClick={() => setPick({ ownQuestion: true })}>
+          {t('ownQuestion')}
+          <small>{t('ownQuestionNote')}</small>
+        </button>
+      </div>
+
+      {!pick.subject ? (
+        <VoiceCommand key="subject" label={t('saySubject')} hint={t('subjectHint')} speechAvailable={speechAvailable} onCommand={onSubject} />
       ) : (
         <>
-          {matches.length ? (
-            <ol className="questions">
-              {matches.map((q) => (
-                <li key={q.id}>
-                  {q.question}
-                  {!q.teacher_verified && <span className="badge">Unverified</span>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p>Is class aur subject ka koi sawaal abhi nahi hai. Doosra chuniye ya “Apna sawaal” boliye.</p>
-          )}
-          <VoiceCommand
-            key="number"
-            label="Sawaal ka number boliye"
-            hint="Jaise: “Number ek”. Badalne ke liye class aur subject dobara boliye."
-            speechAvailable={speechAvailable}
-            onCommand={onNumber}
-          >
+          {questions && !matches.length && <p className="empty">{t('noQuestions')}</p>}
+          <ol className="question-list">
             {matches.map((q, i) => (
-              <button type="button" key={q.id} onClick={() => choose(q)}>Sawaal {i + 1}</button>
+              <li key={q.id}>
+                <button type="button" onClick={() => choose(q)}>
+                  <span className="number">{i + 1}</span>
+                  <span>
+                    <span className="question-text">{q.question}</span>
+                    <small>
+                      {sourceOf(q)} · {q.chapter}
+                      {!q.teacher_verified && <span className="badge">{t('unverified')}</span>}
+                    </small>
+                  </span>
+                  <Icon name="arrow" />
+                </button>
+              </li>
             ))}
-            <button type="button" onClick={() => setPick({})}>Class / subject badlein</button>
-          </VoiceCommand>
+          </ol>
+          <VoiceCommand key="number" label={t('sayNumber')} hint={t('numberHint')} speechAvailable={speechAvailable} onCommand={onNumber} />
         </>
       )}
     </section>

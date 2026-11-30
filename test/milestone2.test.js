@@ -104,14 +104,14 @@ const bank = { questionId: 'sample-sci-8-friction', cards: ['floor geela ho to p
 test('a guiding question that leaks the answer is replaced', async () => {
   const leak = '{"question":"Kya water ek thin layer banata hai?"}';
   const { body } = await check(['{"points":[]}', leak, leak], bank);
-  assert.equal(body.next.question, FALLBACK_QUESTION);
+  assert.equal(body.next.question, FALLBACK_QUESTION.hi);
   assert.doesNotMatch(JSON.stringify(body), /layer|opposes|key_points/);
 });
 
 test('non-question model output never reaches the screen', async () => {
   const answer = '{"question":"Paani friction ghata deta hai."}';
   const { body } = await check(['{"points":[]}', answer, answer], bank);
-  assert.equal(body.next.question, FALLBACK_QUESTION);
+  assert.equal(body.next.question, FALLBACK_QUESTION.hi);
 });
 
 test('two asks per point, then the teacher', async () => {

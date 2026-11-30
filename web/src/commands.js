@@ -34,8 +34,8 @@ function numberAt(word) {
 export function parseYesNo(text) {
   const list = words(text);
   if (!list.length || list.length > 6) return null;
-  const no = list.some((w) => /^(nahi|nahin|nai|no|nope|dobara|phirse|galat|cancel|mat|नहीं|दोबारा)$/.test(w));
-  const yes = list.some((w) => /^(haan|han|haa|ha|haanji|hanji|yes|sahi|theek|thik|ok|okay|correct|हाँ|हां|सही)$/.test(w));
+  const no = list.some((w) => /^(nahi|nahin|nai|no|nope|not|wrong|again|dobara|phirse|galat|cancel|mat|नहीं|दोबारा)$/.test(w));
+  const yes = list.some((w) => /^(haan|han|haa|ha|haanji|hanji|yes|yeah|yep|right|sahi|theek|thik|ok|okay|correct|हाँ|हां|सही)$/.test(w));
   if (no) return false; // "sahi nahi hai" is a no
   return yes ? true : null;
 }
@@ -68,7 +68,8 @@ export function asksForAnswer(text) {
     /\b(answer|ans|jawab|jawaab|uttar)\b.*\b(likh|likho|likhdo|bata|batao|batado|banao|bana|de|dedo|write|tell|give)\b/.test(joined) ||
     /\b(write|tell|give|make)\b.*\b(answer|it for me)\b/.test(joined) ||
     /\b(tum|aap) (hi )?(likh|likho|likhiye|bata|batao|bataiye)\b/.test(joined) ||
-    /\b(sentence|translate|translation)\b.*\b(bana|banao|likh|likho|bata|batao|kar|karo|do)\b/.test(joined)
+    /\b(sentence|translate|translation)\b.*\b(bana|banao|likh|likho|bata|batao|kar|karo|do)\b/.test(joined) ||
+    /\btranslate (it|this|that|my|the)\b|\b(write|make|give)\b.*\bsentence\b/.test(joined)
   );
 }
 
@@ -91,9 +92,9 @@ export function parseEnglishCommand(text) {
     return raw.length >= 1 && raw.length <= 4 ? { type: 'word', phrase: raw.join(' ') } : null;
   }
   if (/\b(grammar|gramar|hint|galti|mistake)\b/.test(joined)) return { type: 'grammar' };
-  if (/\b(sunao|sunaiye|sunna|read|padho|padhiye)\b/.test(joined)) return { type: 'speak' };
+  if (/\b(sunao|sunaiye|sunna|listen|play|read|padho|padhiye)\b/.test(joined)) return { type: 'speak' };
   if (/\b(compare|milao|milaiye|poora answer|pura answer)\b/.test(joined)) return { type: 'compare' };
-  if (/\b(cards?)\b/.test(joined)) return { type: 'cards' };
+  if (/\b(cards?|ideas?)\b/.test(joined)) return { type: 'cards' };
   if (/\b(agla|next|aage)\b/.test(joined)) return { type: 'next' };
   if (/\b(pichla|pichhla|previous|peeche|piche|back)\b/.test(joined)) return { type: 'previous' };
   return null;
@@ -109,7 +110,7 @@ export function parseCardCommand(text, count) {
   const joined = list.join(' ');
   if (/\b(undo|andu|andoo|un do|an do|wapas|vapas|waapas)\b/.test(joined)) return { type: 'undo' };
   if (/\b(english|angrezi|inglish)\b/.test(joined)) return { type: 'english' };
-  if (/\b(check|aage|next|sawaal pooch\w*|sawal puch\w*|ho gaya)\b/.test(joined)) return { type: 'check' };
+  if (/\b(check|aage|next|ask( me)?|sawaal pooch\w*|sawal puch\w*|ho gaya)\b/.test(joined)) return { type: 'check' };
 
   // "pehle"/"pahle" mean "before/first" in a move, so they are not card numbers here.
   const numbers = list
@@ -130,7 +131,7 @@ export function parseCardCommand(text, count) {
 
   const before = /\b(pehle|pahle|before)\b/.test(joined);
   const after = /\b(baad|after)\b/.test(joined);
-  const end = /\b(last|aakhir|akhir|ant|end|sabse neeche|sabse niche)\b/.test(joined);
+  const end = /\b(last|bottom|aakhir|akhir|ant|end|sabse neeche|sabse niche)\b/.test(joined);
   const top = /\b(sabse upar|sabse oopar|shuru|top|start)\b/.test(joined);
   const move = (to) => (to >= 1 && to <= count && to !== first ? { type: 'move', from: first, to } : null);
 

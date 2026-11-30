@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isRecording, setAppSpeaking } from './useRecorder.js';
+import { ApiError } from './api.js';
 
-/** Reads text aloud. phase: idle | loading | playing */
+/** Reads text aloud. phase: idle | loading | playing; error is a code from i18n. */
 export function useSpeaker() {
   const [phase, setPhase] = useState('idle');
   const [error, setError] = useState(null);
@@ -26,7 +27,7 @@ export function useSpeaker() {
     async (text) => {
       stop();
       if (isRecording()) {
-        setError('Pehle recording rokiye.');
+        setError('stop_recording');
         return;
       }
       const mine = generation.current;
@@ -40,7 +41,7 @@ export function useSpeaker() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text }),
         });
-        if (!response.ok) throw new Error((await response.json()).error?.message);
+        if (!response.ok) throw new ApiError((await response.json()).error?.code);
         const url = URL.createObjectURL(await response.blob());
         if (mine !== generation.current) {
           URL.revokeObjectURL(url);
@@ -54,7 +55,7 @@ export function useSpeaker() {
       } catch (failure) {
         if (mine !== generation.current) return;
         stop();
-        setError(failure.message || 'Awaaz nahi chal payi. Retry karein.');
+        setError(failure.code ?? 'playback_failed');
       }
     },
     [stop],

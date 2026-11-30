@@ -1,3 +1,11 @@
+/** Failures carry a code; the screen turns it into text in her language. */
+export class ApiError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
 export async function postJson(url, data) {
   let response;
   let body;
@@ -9,8 +17,8 @@ export async function postJson(url, data) {
     });
     body = await response.json();
   } catch {
-    throw new Error('Server tak connect nahi ho paya. Retry karein.');
+    throw new ApiError('server_unreachable');
   }
-  if (!response.ok) throw new Error(body.error?.message ?? 'Kuch gadbad ho gayi.');
+  if (!response.ok) throw new ApiError(body.error?.code ?? 'server_error');
   return body;
 }

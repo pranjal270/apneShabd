@@ -1,14 +1,21 @@
 # Apne Shabd
 
-Helps a Class 8-10 student who can explain an idea in Hinglish build her own answer in English.
+Helps a Class 8-10 student who can explain an idea in Hinglish, or simple English, build their own
+answer in English.
 The app does not write, complete or rewrite the answer.
 
 Built for the India Runs on Voice hackathon.
 
 ## What works
 
-1. Choose class, subject and question by voice, or speak your own homework question and confirm it.
-2. Explain in Hinglish (up to 90 s), read the transcript and say "haan" or "nahi".
+- On first use, the student types a name and picks class, state or union territory, and school board.
+  These are saved only in the browser and are not sent to the server or any AI service. They can be
+  edited or deleted at any time.
+- English or Hindi/Hinglish, switchable at any time: screen text, hints, guiding questions, and the
+  language used for the spoken explanation and commands. The school answer is always in English.
+
+1. Choose subject and question by voice or tap, or speak your own homework question and confirm it.
+2. Explain in your chosen language (up to 90 s), read the transcript and say yes or no.
 3. Idea cards: your explanation split into numbered cards, using only your words.
 4. One guiding question at a time. Your spoken reply is added as new cards.
    - Bank questions are compared with hidden key points; at most two asks per point, then
@@ -20,10 +27,11 @@ Built for the India Runs on Voice hackathon.
    - Word help returns one English word for a Hinglish word or short phrase.
    - Grammar help gives one hint about one mistake, never a corrected sentence.
 7. "Answer likh do" or "sentence bana do" is refused with a question back.
-8. See each Hinglish card beside your English sentence, ask which meanings seem different, and hear
+8. See each explanation card beside your English sentence, ask which meanings seem different, and hear
    your English answer read aloud. Recording is blocked while the app is speaking.
 
-Tap and typing controls appear after two failed voice attempts, or when voice is unavailable.
+Buttons work alongside voice for choices and card editing. Typing the explanation appears after two
+failed voice attempts, or when voice is unavailable.
 
 ## Run
 
@@ -47,12 +55,12 @@ The microphone works on `localhost`. Any other host needs HTTPS.
 
 ## Voice commands
 
-| Where | Say |
-|---|---|
-| Choosing | "Class nine, science", "Number ek", "Apna sawaal" |
-| Confirming | "Haan", "Nahi", "Dobara" |
-| Cards | "Card teen ko pehle rakho", "Card ek ko neeche karo", "Card 4 ko card 2 se pehle", "Card do hata do", "Undo", "Aage" (guiding question), "English" (start the answer) |
-| English | "Paani ko English mein kya kehte hain", "Grammar hint", "Agla", "Pichla", "Compare", "Sunao", "Cards" |
+| Where | Hindi/Hinglish | English |
+|---|---|---|
+| Choosing | "Science", "Number ek", "Apna sawaal" | "Social science", "Number one", "My own question" |
+| Confirming | "Haan", "Nahi", "Dobara" | "Yes", "No", "Again" |
+| Cards | "Card teen ko pehle rakho", "Card do hata do", "Undo", "Aage", "English" | "Move card 3 to the top", "Remove card 2", "Undo", "Ask me", "English" |
+| English answer | "Paani ko English mein kya kehte hain", "Grammar hint", "Agla", "Pichla", "Compare", "Sunao" | "What is the word for paani", "Grammar hint", "Next", "Previous", "Compare", "Listen" |
 
 Commands are matched by fixed rules. Anything unclear is rejected so you can say it again.
 
@@ -60,7 +68,8 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 
 | Sarvam AI service | Use |
 |---|---|
-| Speech-to-text `saaras:v4`, `translit` | Explanation, own question and commands, in Latin script |
+| Speech-to-text `saaras:v4`, `translit`, `hi-IN` | Hinglish explanation, own question and commands, in Latin script |
+| Speech-to-text `saaras:v4`, `verbatim`, `en-IN` | English sentences, and everything spoken when English is chosen |
 | Chat `gemma4` (hosted by Sarvam) | Checking which key points were said, guiding questions, unclear cards, word help, grammar hints, meaning comparison |
 | Text-to-speech `bulbul:v3`, `en-IN` | Reading your English answer aloud |
 
@@ -101,15 +110,24 @@ Commands are matched by fixed rules. Anything unclear is rejected so you can say
 - Silence detection is a simple volume threshold. Loud background noise is not detected as such.
 - Transcripts can be wrong, which is why each one needs confirmation. `verbatim` mode can change
   written form: in a test with synthetic speech, "don't" came back as "do not".
-- Voice has been tested with synthetic speech only.
+- Voice has been tested with synthetic speech only; the English-language voice commands have only
+  unit tests.
+- With English chosen, a Hindi word inside a spoken command may be heard as its English word (seen
+  with "paani" and synthetic speech).
+- The app runs in a web browser. It is not a mobile app and has no accounts or cloud sync.
 
 ## Question bank
 
 `data/questions.json` is a list of entries with `id`, `board`, `class` (8-10), `subject`
 (`Science` or `Social Science`), `chapter`, `question`, `key_points`, `source` and
-`teacher_verified`. Edit the file to add questions; no code change or rebuild is needed.
-Invalid entries are skipped and reported in the server log. The included entries are unverified
-samples ("Sample Board"): Class 8 and 10 Science, and Class 9 Social Science.
+`teacher_verified`. Edit the file to add questions; no code change or rebuild is needed. Invalid
+entries are skipped and reported in the server log.
+
+The 15 included questions are original practice questions written for this prototype. They are not
+from any textbook or board paper, are not checked by a teacher, and are marked that way on screen.
+They use the board "Sample Board", which is shown to students of every board. An entry whose `board`
+matches a board name in the sign-up form (for example `CBSE` or `Maharashtra State Board`) is shown
+only to that board's students, listed first. No board-specific questions are included.
 
 ## Development
 
