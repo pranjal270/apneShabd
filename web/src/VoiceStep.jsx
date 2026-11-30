@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react';
 import { useRecorder } from './useRecorder.js';
+import VoiceCommand from './VoiceCommand.jsx';
+import { parseYesNo } from './commands.js';
 
 /**
- * One spoken input: record, read the transcript, then confirm or re-record.
- * value: { text, confirmed, typed } or null
+ * One spoken input: record, read the transcript, then say "haan" or record again.
+ * value: { text, typed } while unconfirmed; onConfirm(value) is called once.
  */
-export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvailable, value, onChange }) {
+export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvailable, value, onChange, onConfirm }) {
   const [draft, setDraft] = useState('');
-  const onTranscript = useCallback((text) => onChange({ text, confirmed: false, typed: false }), [onChange]);
+  const onTranscript = useCallback((text) => onChange({ text, typed: false }), [onChange]);
   const recorder = useRecorder({ kind, maxSec, onTranscript });
   const { phase } = recorder;
   // Typing appears after two failed attempts, or at once when voice cannot work at all.
@@ -17,9 +19,25 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
     event.preventDefault();
     if (!draft.trim()) return;
     recorder.dismissError();
-    onChange({ text: draft, confirmed: false, typed: true });
+    onChange({ text: draft, typed: true });
     setDraft('');
   }
+
+  function reject() {
+    recorder.reset();
+    onChange(null);
+  }
+
+  const onAnswer = useCallback(
+    (text) => {
+      const yes = parseYesNo(text);
+      if (yes === null) return false;
+      if (yes) onConfirm(value);
+      else onChange(null);
+      return true;
+    },
+    [value, onChange, onConfirm],
+  );
 
   return (
     <section className="card" aria-labelledby={`${id}-title`}>
@@ -31,12 +49,7 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
           ■ Rokiye ({recorder.seconds}s / {maxSec}s)
         </button>
       ) : (
-        <button
-          type="button"
-          className="record"
-          onClick={recorder.start}
-          disabled={!speechAvailable || phase !== 'idle'}
-        >
+        <button type="button" className="record" onClick={recorder.start} disabled={!speechAvailable || phase !== 'idle'}>
           {phase === 'processing' ? 'Likh rahe hain…' : phase === 'starting' ? 'Mic khul raha hai…' : value ? '● Dobara record karein' : '● Boliye'}
         </button>
       )}
@@ -45,37 +58,21 @@ export default function VoiceStep({ id, title, prompt, kind, maxSec, speechAvail
         {recorder.error && (
           <div className="error">
             <p>{recorder.error}</p>
-            {recorder.canRetry && phase === 'idle' && (
-              <button type="button" onClick={recorder.retry}>Retry</button>
-            )}
-          </div>
-        )}
-
-        {value && phase === 'idle' && (
-          <div className="transcript">
-            <p className="label">{value.typed ? 'Aapne likha' : 'Aapne kaha'}</p>
-            <blockquote>{value.text}</blockquote>
-            {value.confirmed ? (
-              <p className="ok">✓ Confirm ho gaya</p>
-            ) : (
-              <div className="row">
-                <button type="button" className="primary" onClick={() => onChange({ ...value, confirmed: true })}>
-                  Haan, sahi hai
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    recorder.reset();
-                    onChange(null);
-                  }}
-                >
-                  Nahi, hatayein
-                </button>
-              </div>
-            )}
+            {recorder.canRetry && phase === 'idle' && <button type="button" onClick={recorder.retry}>Retry</button>}
           </div>
         )}
       </div>
+
+      {value && phase === 'idle' && (
+        <div className="transcript">
+          <p className="label">{value.typed ? 'Aapne likha' : 'Aapne kaha'}</p>
+          <blockquote>{value.text}</blockquote>
+          <VoiceCommand label="Haan ya nahi boliye" hint="Sahi hai? “Haan” ya “nahi” boliye." speechAvailable={speechAvailable} onCommand={onAnswer}>
+            <button type="button" className="primary" onClick={() => onConfirm(value)}>Haan, sahi hai</button>
+            <button type="button" onClick={reject}>Nahi, hatayein</button>
+          </VoiceCommand>
+        </div>
+      )}
 
       {offerTyping && (
         <form className="typing" onSubmit={saveTyped}>

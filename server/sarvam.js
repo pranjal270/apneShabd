@@ -12,7 +12,7 @@ export class SpeechError extends Error {
   }
 }
 
-function errorForResponse(status, apiCode) {
+export function errorForResponse(status, apiCode) {
   if (status === 403 || status === 401) {
     return new SpeechError('speech_key_rejected', 502, 'Sarvam ne API key accept nahi ki. SARVAM_API_KEY check karein.');
   }

@@ -37,4 +37,14 @@ blockquote { margin: 0 0 0.75rem; padding: 0.75rem 1rem; background: var(--bg); 
 .notice { background: var(--warn-bg); border-radius: 0.75rem; padding: 0.75rem 1rem; }
 .typing { display: grid; gap: 0.5rem; margin-top: 1rem; }
 textarea { font: inherit; width: 100%; padding: 0.75rem; border: 1.5px solid var(--line); border-radius: 0.75rem; resize: vertical; }
+.command { margin-top: 0.75rem; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+.record.small { min-height: 3rem; font-size: 1rem; }
+.tap { margin-top: 0.75rem; align-items: center; }
+.tapgroup { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ideas, .questions { padding-left: 1.5rem; }
+.ideas li, .questions li { padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; background: var(--bg); border-radius: 0.5rem; overflow-wrap: anywhere; }
+.ideas li.doomed { outline: 2px solid var(--danger); }
+.badge { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; font-size: 0.75rem; background: var(--warn-bg); border-radius: 999px; }
+.gap { background: var(--warn-bg); border-radius: 0.75rem; padding: 0.75rem 1rem; }
 footer { margin-top: 1.5rem; color: var(--muted); font-size: 0.9rem; }

@@ -5,11 +5,20 @@ import { join } from 'node:path';
 import { encodeWav, hasSound, parseWav, splitAtQuietPoints, WavError } from './wav.js';
 import { SpeechError, transcribeChunk } from './sarvam.js';
 import { loadQuestions, publicQuestion } from './questions.js';
+import { splitIntoCards } from './cards.js';
+import { checkBankAnswer, checkOwnAnswer } from './gaps.js';
+
+const MAX_TEXT = 4000;
+const isText = (value, max = MAX_TEXT) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
 // The client says what it is recording; the server decides the speech settings.
 const KINDS = {
   explanation: { mode: 'translit', languageCode: 'hi-IN', maxSec: 90 },
   sentence: { mode: 'verbatim', languageCode: 'en-IN', maxSec: 30 },
+  // Her own homework question, spoken.
+  question: { mode: 'translit', languageCode: 'hi-IN', maxSec: 30 },
+  // Short spoken choices and commands ("haan", "card do hatao").
+  command: { mode: 'translit', languageCode: 'hi-IN', maxSec: 12, minSoundFrames: 5 },
 };
 // 90 s of 16 kHz 16-bit mono is under 3 MB.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -60,12 +69,12 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
       if (durationSec > kind.maxSec + 1) {
         throw new SpeechError('too_long', 413, `Recording ${kind.maxSec} second se lambi hai.`);
       }
-      if (!hasSound(samples, sampleRate)) {
+      if (!hasSound(samples, sampleRate, kind.minSoundFrames)) {
         throw new SpeechError('no_speech', 422, NO_SPEECH);
       }
 
       const parts = [];
-      const chunks = splitAtQuietPoints(samples, sampleRate).filter((chunk) => hasSound(chunk, sampleRate));
+      const chunks = splitAtQuietPoints(samples, sampleRate).filter((chunk) => hasSound(chunk, sampleRate, kind.minSoundFrames));
       // In order and one at a time, to stay within the account's rate limit.
       for (const chunk of chunks) {
         const wav = encodeWav(chunk, sampleRate);
@@ -91,6 +100,45 @@ export function createApp({ apiKey, questionsPath, staticDir, fetchImpl }) {
       }
     } finally {
       audio?.fill(0);
+    }
+  });
+
+  const json = express.json({ limit: '64kb' });
+
+  app.post('/api/cards', json, (req, res) => {
+    const text = req.body?.text;
+    if (!isText(text)) {
+      return res.status(400).json({ error: { code: 'bad_request', message: 'Text missing hai ya bahut lamba hai.' } });
+    }
+    return res.json({ cards: splitIntoCards(text) });
+  });
+
+  // Asks one guiding question. The response never contains key points or an answer.
+  app.post('/api/check', json, async (req, res) => {
+    const { questionId, ownQuestion, cards } = req.body ?? {};
+    const asked = req.body?.asked && typeof req.body.asked === 'object' ? req.body.asked : {};
+    try {
+      const validCards = Array.isArray(cards) && cards.length > 0 && cards.length <= 40 && cards.every((c) => isText(c, 1000));
+      if (!validCards || (!isText(questionId, 200) && !isText(ownQuestion, 600))) {
+        throw new SpeechError('bad_request', 400, 'Sawaal ya cards missing hain.');
+      }
+      if (!apiKey) {
+        throw new SpeechError('no_api_key', 503, 'Guiding sawaal ke liye SARVAM_API_KEY set karna zaroori hai.');
+      }
+      if (questionId) {
+        const question = (await loadQuestions(questionsPath)).find((q) => q.id === questionId);
+        if (!question) throw new SpeechError('unknown_question', 404, 'Yeh sawaal ab question bank mein nahi hai.');
+        const result = await checkBankAnswer({ question, cards, asked, apiKey, fetchImpl });
+        return res.json({ ...result, contentChecked: true, verified: question.teacher_verified });
+      }
+      const result = await checkOwnAnswer({ question: ownQuestion, cards, asked, apiKey, fetchImpl });
+      return res.json({ ...result, contentChecked: false });
+    } catch (error) {
+      if (error instanceof SpeechError) {
+        return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+      }
+      console.error(`Check failed: ${error.message}`);
+      return res.status(500).json({ error: { code: 'server_error', message: 'Kuch gadbad ho gayi. Retry karein.' } });
     }
   });
 

@@ -79,11 +79,11 @@ function frameEnergies(samples, sampleRate) {
   return energies;
 }
 
-export function hasSound(samples, sampleRate) {
+export function hasSound(samples, sampleRate, minFrames = MIN_SOUND_FRAMES) {
   let loud = 0;
   for (const energy of frameEnergies(samples, sampleRate)) {
     if (energy > SOUND_RMS) loud += 1;
-    if (loud >= MIN_SOUND_FRAMES) return true;
+    if (loud >= minFrames) return true;
   }
   return false;
 }

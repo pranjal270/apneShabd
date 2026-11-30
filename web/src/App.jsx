@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+import ChooseQuestion from './ChooseQuestion.jsx';
 import VoiceStep from './VoiceStep.jsx';
+import Cards, { newCards } from './Cards.jsx';
+import { postJson } from './api.js';
+import { asksForAnswer } from './commands.js';
 
-const STORE_KEY = 'apne-shabd-session';
-const EMPTY = { explanation: null, sentence: null };
+const STORE_KEY = 'apne-shabd-session-v2';
+// board: null until her explanation is confirmed.
+const EMPTY = { question: null, explanation: null, board: null };
 
 function loadSession() {
   try {
@@ -16,6 +21,8 @@ export default function App() {
   const [session, setSession] = useState(loadSession);
   const [sessionNumber, setSessionNumber] = useState(0);
   const [status, setStatus] = useState('loading'); // loading | ready | no-key | offline
+  const [cardError, setCardError] = useState(null);
+  const [refused, setRefused] = useState(false);
 
   const checkStatus = useCallback(async () => {
     setStatus('loading');
@@ -41,15 +48,45 @@ export default function App() {
     }
   }, [session]);
 
-  const setExplanation = useCallback((explanation) => setSession((s) => ({ ...s, explanation })), []);
-  const setSentence = useCallback((sentence) => setSession((s) => ({ ...s, sentence })), []);
+  const setExplanation = useCallback((explanation) => {
+    setRefused(false);
+    setCardError(null);
+    setSession((s) => ({ ...s, explanation }));
+  }, []);
+
+  const setBoard = useCallback(
+    (update) => setSession((s) => (s.board ? { ...s, board: update(s.board) } : s)),
+    [],
+  );
+
+  const makeCards = useCallback(
+    async (value) => {
+      // "answer likh do" is not an explanation.
+      if (asksForAnswer(value.text) && value.text.split(/\s+/).length <= 12) {
+        setRefused(true);
+        setSession((s) => ({ ...s, explanation: null }));
+        return;
+      }
+      setCardError(null);
+      try {
+        const { cards } = await postJson('/api/cards', { text: value.text });
+        setSession((s) => ({ ...s, board: { cards: newCards(cards), history: [], asked: {}, gap: null, result: null } }));
+      } catch (failure) {
+        setCardError({ message: failure.message, value });
+      }
+    },
+    [],
+  );
 
   function clearSession() {
     setSession(EMPTY);
+    setRefused(false);
+    setCardError(null);
     setSessionNumber((n) => n + 1); // remounts the steps, dropping any recording
   }
 
   const speechAvailable = status === 'ready';
+  const { question, explanation, board } = session;
 
   return (
     <main>
@@ -60,8 +97,8 @@ export default function App() {
 
       {status === 'no-key' && (
         <p className="notice" role="status">
-          <strong>Voice abhi band hai.</strong> Speech-to-text ke liye <code>SARVAM_API_KEY</code> set karke app restart
-          karein. Tab tak type kar sakte hain.
+          <strong>Voice aur guiding sawaal abhi band hain.</strong> Inke liye <code>SARVAM_API_KEY</code> set karke app
+          restart karein. Tab tak type karke idea cards bana sakte hain.
         </p>
       )}
       {status === 'offline' && (
@@ -71,33 +108,59 @@ export default function App() {
         </div>
       )}
 
-      <VoiceStep
-        key={`explanation-${sessionNumber}`}
-        id="explanation"
-        title="1. Hinglish mein samjhaiye"
-        prompt="Apne shabdon mein samjhaiye."
-        kind="explanation"
-        maxSec={90}
-        speechAvailable={speechAvailable}
-        value={session.explanation}
-        onChange={setExplanation}
-      />
-      <VoiceStep
-        key={`sentence-${sessionNumber}`}
-        id="sentence"
-        title="2. Ek English sentence boliye"
-        prompt="Say one sentence in English. It is saved exactly as heard."
-        kind="sentence"
-        maxSec={30}
-        speechAvailable={speechAvailable}
-        value={session.sentence}
-        onChange={setSentence}
-      />
+      <div key={sessionNumber}>
+        {!question ? (
+          <ChooseQuestion
+            speechAvailable={speechAvailable}
+            onChosen={(chosen) => setSession({ ...EMPTY, question: chosen })}
+          />
+        ) : (
+          <>
+            <section className="card question">
+              <p className="label">
+                {question.label}
+                {question.id && !question.verified && <span className="badge">Unverified</span>}
+              </p>
+              <h2>{question.text}</h2>
+            </section>
+
+            {!board ? (
+              <>
+                <VoiceStep
+                  id="explanation"
+                  title="2. Hinglish mein samjhaiye"
+                  prompt="Apne shabdon mein samjhaiye."
+                  kind="explanation"
+                  maxSec={90}
+                  speechAvailable={speechAvailable}
+                  value={explanation}
+                  onChange={setExplanation}
+                  onConfirm={makeCards}
+                />
+                {refused && (
+                  <p className="gap" role="status">
+                    Answer main nahi likhta. Aap batayein: is sawaal ke baare mein aapko sabse pehle kya yaad aata hai?
+                  </p>
+                )}
+                {cardError && (
+                  <div className="error">
+                    <p>{cardError.message}</p>
+                    <button type="button" onClick={() => makeCards(cardError.value)}>Retry</button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <Cards question={question} board={board} setBoard={setBoard} speechAvailable={speechAvailable} />
+            )}
+          </>
+        )}
+      </div>
 
       <footer>
         <p>
-          Aapki recording text banane ke liye Sarvam AI (ek external service) ko bheji jaati hai. App audio ko disk par
-          save nahi karta aur transcript banne ke baad use hata deta hai. Text sirf is browser mein rehta hai.
+          Aapki recording aur text Sarvam AI (ek external service) ko bheje jaate hain: text banane aur guiding sawaal
+          poochne ke liye. App audio ko disk par save nahi karta aur transcript banne ke baad use hata deta hai. Text is
+          browser mein rehta hai.
         </p>
         <button type="button" onClick={clearSession}>Clear Session</button>
       </footer>
